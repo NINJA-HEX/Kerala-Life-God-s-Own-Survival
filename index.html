@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Kerala Life: God's Own Survival</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #0b1912;
+    font-family: 'Inter', sans-serif; color: #f8fafc;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .font-display { font-family: 'Playfair Display', serif; }
+  .glass {
+    background: rgba(12, 26, 20, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+  }
+  .glass-dark {
+    background: rgba(8, 16, 13, 0.92);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .btn-kerala {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    border: 1px solid #34d399;
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    transition: all 0.15s ease;
+  }
+  .btn-kerala:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .btn-kerala:active { transform: translateY(1px); }
+  .btn-gold {
+    background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    border: 1px solid #fbbf24;
+    box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+    transition: all 0.15s ease;
+  }
+  .btn-gold:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  .btn-danger {
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+    border: 1px solid #f87171;
+  }
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(0,0,0,0.3); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgba(52, 211, 153, 0.4); border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<!-- Main Game Canvas -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top-Left HUD: Player Vitals, Cash, Time, Weather -->
+<div id="hudTopLeft" class="hidden fixed top-3 left-3 z-20 flex flex-col gap-2 pointer-events-none max-w-[290px]">
+  <div class="glass rounded-2xl p-3 shadow-xl pointer-events-auto">
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">🌴</span>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Kerala Survival</div>
+          <div id="hudLocation" class="text-xs text-slate-300 font-semibold">Kuttanad Backwaters</div>
+        </div>
+      </div>
+      <div class="text-right">
+        <div id="hudCash" class="text-sm font-extrabold text-amber-400">₹ 1,250</div>
+        <div id="hudTime" class="text-[11px] text-slate-300">Day 1 • 08:30 AM ☀️</div>
+      </div>
+    </div>
+
+    <!-- Bars -->
+    <div class="space-y-1.5 text-[11px]">
+      <div>
+        <div class="flex justify-between mb-0.5"><span class="text-rose-300 font-semibold">❤️ Health</span><span id="valHp">100/100</span></div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden"><div id="barHp" class="h-full bg-rose-500 transition-all duration-150" style="width:100%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between mb-0.5"><span class="text-amber-300 font-semibold">🍛 Hunger</span><span id="valHunger">85/100</span></div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden"><div id="barHunger" class="h-full bg-amber-500 transition-all duration-150" style="width:85%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between mb-0.5"><span class="text-sky-300 font-semibold">⚡ Stamina</span><span id="valStamina">100/100</span></div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden"><div id="barStamina" class="h-full bg-sky-400 transition-all duration-150" style="width:100%"></div></div>
+      </div>
+      <div id="heatContainer" class="hidden">
+        <div class="flex justify-between mb-0.5"><span class="text-red-400 font-bold">🚨 Police Heat</span><span id="valHeat">0%</span></div>
+        <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden"><div id="barHeat" class="h-full bg-red-600 animate-pulse" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Mission Tracker -->
+  <div id="missionTracker" class="glass rounded-2xl p-3 shadow-lg pointer-events-auto cursor-pointer hover:border-amber-400/60 transition" onclick="UI.openModal('missions')">
+    <div class="flex items-center justify-between">
+      <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">🎯 Active Mission</span>
+      <span class="text-[10px] text-slate-400">[M] All</span>
+    </div>
+    <div id="hudMissionTitle" class="text-xs font-bold text-white mt-0.5">First Shelter</div>
+    <div id="hudMissionDesc" class="text-[11px] text-slate-300 mt-0.5">Chop 5 Timber & gather 4 Laterite stones.</div>
+    <div id="hudMissionProg" class="text-[11px] font-semibold text-emerald-400 mt-1">Progress: 0/5 Timber, 0/4 Laterite</div>
+  </div>
+</div>
+
+<!-- Top-Right HUD: Minimap & Quick Toggles -->
+<div id="hudTopRight" class="hidden fixed top-3 right-3 z-20 flex flex-col items-end gap-2">
+  <div class="glass rounded-2xl p-2 shadow-xl flex flex-col items-center">
+    <canvas id="minimapCanvas" width="140" height="140" class="rounded-xl border border-emerald-500/30 bg-slate-950 cursor-pointer" title="Click for Full Map" onclick="UI.openModal('map')"></canvas>
+    <div class="flex items-center justify-between w-full mt-1.5 px-1 text-[10px] text-slate-300">
+      <span id="hudWeatherLabel">🌤️ Clear</span>
+      <button onclick="UI.openModal('map')" class="text-emerald-400 font-bold hover:underline">Full Map</button>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap justify-end gap-1.5">
+    <button onclick="AudioEngine.toggleMute()" id="btnMute" class="glass px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-950/80" title="Toggle Sound">🔊</button>
+    <button onclick="Game.saveGame(true)" class="glass px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-950/80" title="Save Progress">💾 Save</button>
+    <button onclick="UI.openModal('pause')" class="glass px-2.5 py-1.5 rounded-xl text-xs font-semibold hover:bg-emerald-950/80" title="Menu & GitHub Export">⚙️ Menu</button>
+  </div>
+</div>
+
+<!-- Vehicle Dashboard (Shown when driving) -->
+<div id="vehicleHud" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-20 glass rounded-2xl px-4 py-2.5 shadow-xl flex items-center gap-4">
+  <div>
+    <div id="vehName" class="text-xs font-extrabold text-amber-400 uppercase tracking-wide">KSRTC Aanavandi</div>
+    <div class="flex items-center gap-3 mt-1 text-[11px]">
+      <span>⚡ <b id="vehSpeed">0</b> km/h</span>
+      <div class="flex items-center gap-1.5">
+        <span>⛽ Fuel:</span>
+        <div class="w-20 h-2 bg-slate-900 rounded-full overflow-hidden">
+          <div id="vehFuelBar" class="h-full bg-amber-400" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="flex gap-1.5">
+    <button onclick="Game.honkHorn()" class="btn-gold px-2.5 py-1.5 rounded-xl text-xs font-bold">📯 Horn [H]</button>
+    <button onclick="Game.toggleVehicle()" class="btn-danger px-2.5 py-1.5 rounded-xl text-xs font-bold">🚪 Exit [E]</button>
+  </div>
+</div>
+
+<!-- Contextual Interaction Prompt -->
+<div id="contextPrompt" class="hidden fixed bottom-36 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+  <div class="glass-dark px-4 py-2 rounded-full border border-emerald-400/50 shadow-lg text-xs font-bold text-emerald-300 flex items-center gap-2 animate-bounce">
+    <span id="contextIcon">✨</span>
+    <span id="contextText">Press [E] to Interact</span>
+  </div>
+</div>
+
+<!-- Bottom Action Dock (Desktop & Touch Friendly) -->
+<div id="hudBottom" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 sm:gap-2 glass rounded-2xl p-2 shadow-2xl max-w-[96vw] overflow-x-auto">
+  <button onclick="Game.primaryAction()" id="btnActionTool" class="btn-kerala px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5">
+    <span id="toolIcon">🪓</span> <span id="toolName">Axe [Space]</span>
+  </button>
+  <button onclick="Game.interact()" class="glass hover:bg-emerald-900/60 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-emerald-500/30">
+    🤝 Interact [E]
+  </button>
+  <button onclick="UI.openModal('inventory')" class="glass hover:bg-emerald-900/60 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-emerald-500/30">
+    🎒 Bag & Craft [I]
+  </button>
+  <button onclick="UI.openModal('house')" class="glass hover:bg-emerald-900/60 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-amber-500/30 text-amber-300">
+    🏠 Veedu Build [B]
+  </button>
+  <button onclick="UI.openModal('missions')" class="glass hover:bg-emerald-900/60 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border border-sky-500/30 text-sky-300">
+    📜 Missions [M]
+  </button>
+</div>
+
+<!-- Mobile Touch D-Pad (Visible on small/touch screens) -->
+<div id="touchControls" class="hidden fixed bottom-20 left-3 z-20 md:hidden">
+  <div class="grid grid-cols-3 gap-1 w-32 h-32 opacity-80">
+    <div></div>
+    <button ontouchstart="Input.keys['ArrowUp']=true" ontouchend="Input.keys['ArrowUp']=false" class="glass rounded-xl flex items-center justify-center text-lg font-bold">▲</button>
+    <div></div>
+    <button ontouchstart="Input.keys['ArrowLeft']=true" ontouchend="Input.keys['ArrowLeft']=false" class="glass rounded-xl flex items-center justify-center text-lg font-bold">◀</button>
+    <button ontouchstart="Game.primaryAction()" class="btn-kerala rounded-xl flex items-center justify-center text-sm font-bold">⚡</button>
+    <button ontouchstart="Input.keys['ArrowRight']=true" ontouchend="Input.keys['ArrowRight']=false" class="glass rounded-xl flex items-center justify-center text-lg font-bold">▶</button>
+    <div></div>
+    <button ontouchstart="Input.keys['ArrowDown']=true" ontouchend="Input.keys['ArrowDown']=false" class="glass rounded-xl flex items-center justify-center text-lg font-bold">▼</button>
+    <div></div>
+  </div>
+</div>
+
+<!-- Toast Notification Feed -->
+<div id="toastContainer" class="fixed top-44 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-1.5 pointer-events-none"></div>
+
+<!-- Fishing Mini-Game Overlay -->
+<div id="fishingModal" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/50 backdrop-blur-xs">
+  <div class="glass-dark rounded-3xl p-6 w-[92%] max-w-md border border-sky-400/40 shadow-2xl text-center">
+    <div class="text-3xl mb-1">🎣</div>
+    <h3 class="text-lg font-extrabold text-sky-300">Backwater Fishing</h3>
+    <p id="fishStatusText" class="text-xs text-slate-300 mt-1">Keep the hook inside the green zone to reel in your catch!</p>
+    
+    <div class="mt-5 relative w-full h-8 bg-slate-900 rounded-full border border-slate-700 overflow-hidden">
+      <div id="fishTargetZone" class="absolute top-0 bottom-0 bg-emerald-500/40 border-x-2 border-emerald-400" style="left: 35%; width: 26%;"></div>
+      <div id="fishMarker" class="absolute top-0.5 bottom-0.5 w-3 bg-amber-400 rounded-full shadow-lg" style="left: 50%;"></div>
+    </div>
+
+    <div class="mt-3 flex justify-between text-xs text-slate-400">
+      <span>Reel Progress</span>
+      <span id="fishProgressText" class="text-emerald-400 font-bold">30%</span>
+    </div>
+    <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mt-1">
+      <div id="fishProgressBar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400" style="width: 30%;"></div>
+    </div>
+
+    <div class="mt-5 flex justify-center gap-3">
+      <button onmousedown="Fishing.pull(true)" onmouseup="Fishing.pull(false)" ontouchstart="Fishing.pull(true)" ontouchend="Fishing.pull(false)" class="btn-kerala px-6 py-2.5 rounded-xl text-sm font-extrabold">
+        🎣 Hold / Tap to Reel [Space]
+      </button>
+      <button onclick="Fishing.cancel()" class="glass px-4 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white">
+        Cancel
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- General Modal Container (Markets, House Builder, Inventory, Missions, Map, Pause/GitHub) -->
+<div id="mainModal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+  <div class="glass-dark rounded-3xl w-full max-w-3xl max-h-[88vh] flex flex-col border border-emerald-500/30 shadow-2xl overflow-hidden">
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-emerald-950/40">
+      <div class="flex items-center gap-2.5">
+        <span id="modalIcon" class="text-2xl">🌴</span>
+        <div>
+          <h2 id="modalTitle" class="text-base sm:text-lg font-extrabold text-white">Modal Title</h2>
+          <p id="modalSubtitle" class="text-xs text-emerald-300">Subtitle</p>
+        </div>
+      </div>
+      <button onclick="UI.closeModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/80 flex items-center justify-center text-sm font-bold transition">✕</button>
+    </div>
+    <!-- Modal Body -->
+    <div id="modalBody" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+  </div>
+</div>
+
+<!-- Start Screen / Main Menu -->
+<div id="startScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-[#06140e] via-[#0b2419] to-[#081611] p-4">
+  <div class="glass-dark rounded-3xl max-w-2xl w-full p-6 sm:p-8 border border-emerald-400/30 shadow-2xl text-center relative overflow-hidden">
+    <div class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold tracking-wider uppercase mb-3">
+      🌴 Open-World Life & Survival RPG
+    </div>
+    <h1 class="font-display text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-amber-200 to-emerald-400">
+      Kerala Life
+    </h1>
+    <p class="text-amber-400 font-bold text-sm sm:text-base tracking-widest uppercase mt-1">God's Own Survival</p>
+    
+    <p class="text-slate-300 text-xs sm:text-sm max-w-lg mx-auto mt-4 leading-relaxed">
+      Build your traditional tiled <span class="text-amber-300 font-semibold">Kerala Veedu</span>, chop coconut & teak trees, catch <span class="text-sky-300 font-semibold">Karimeen</span> in Kuttanad backwaters, drive iconic <span class="text-rose-400 font-semibold">KSRTC Aanavandi</span> buses, Auto-Rickshaws & Kettuvallam boats, trade in the <span class="text-emerald-300 font-semibold">Angadi</span>, or risk midnight smuggling in the <span class="text-purple-400 font-semibold">Kallachanda Black Market</span>.
+    </p>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-6 text-left text-xs">
+      <div class="bg-white/5 p-3 rounded-2xl border border-white/10">
+        <div class="text-lg mb-1">🚌</div>
+        <div class="font-bold text-white">Kerala Vehicles</div>
+        <div class="text-slate-400 text-[11px]">KSRTC Bus, Auto, Bullet & Boat</div>
+      </div>
+      <div class="bg-white/5 p-3 rounded-2xl border border-white/10">
+        <div class="text-lg mb-1">🏠</div>
+        <div class="font-bold text-white">House Building</div>
+        <div class="text-slate-400 text-[11px]">Chop timber, mine laterite & build</div>
+      </div>
+      <div class="bg-white/5 p-3 rounded-2xl border border-white/10">
+        <div class="text-lg mb-1">🐟</div>
+        <div class="font-bold text-white">Backwater Fishing</div>
+        <div class="text-slate-400 text-[11px]">Catch Karimeen, Prawns & more</div>
+      </div>
+      <div class="bg-white/5 p-3 rounded-2xl border border-white/10">
+        <div class="text-lg mb-1">🕶️</div>
+        <div class="font-bold text-white">Black Market</div>
+        <div class="text-slate-400 text-[11px]">Smuggle spices & dodge police</div>
+      </div>
+    </div>
+
+    <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <button onclick="Game.startNewGame()" class="btn-kerala w-full sm:w-auto px-7 py-3.5 rounded-2xl text-sm font-extrabold text-white shadow-lg">
+        🌴 Start New Life in Kerala
+      </button>
+      <button id="btnContinueSave" onclick="Game.loadSavedGame()" class="hidden btn-gold w-full sm:w-auto px-6 py-3.5 rounded-2xl text-sm font-extrabold text-white shadow-lg">
+        ▶️ Continue Saved Game
+      </button>
+    </div>
+
+    <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+      <span>Controls: <b>WASD / Arrows</b> Move • <b>E</b> Interact/Vehicle • <b>Space</b> Tool • <b>B</b> Build</span>
+      <button onclick="Game.downloadForGitHub()" class="text-emerald-400 hover:text-emerald-300 font-bold underline flex items-center gap-1">
+        ⬇️ Download index.html for GitHub
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * KERALA LIFE: GOD'S OWN SURVIVAL
+ * Single-File HTML5 Canvas Open-World RPG & Life Simulation
+ * ============================================================================
+ */
+
+// --- 1. WEB AUDIO SYNTHESIZER (No external audio files required) ---
+const AudioEngine = {
+  ctx: null,
+  muted: false,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+  toggleMute() {
+    this.muted = !this.muted;
+    document.getElementById('btnMute').textContent = this.muted ? '🔇' : '🔊';
+    UI.toast(this.muted ? 'Sound Muted' : 'Sound Enabled');
+  },
+  playTone(freq, type = 'sine', duration = 0.15, vol = 0.12, slideTo = null) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    try {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+      gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + duration);
+    } catch (e) {}
+  },
+  chop() { this.playTone(140, 'triangle', 0.12, 0.25, 55); },
+  mine() { this.playTone(320, 'square', 0.1, 0.15, 110); },
+  splash() { this.playTone(280, 'sine', 0.28, 0.15, 90); },
+  cash() {
+    this.playTone(587.33, 'sine', 0.1, 0.15);
+    setTimeout(() => this.playTone(880, 'sine', 0.2, 0.15), 80);
+  },
+  missionComplete() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.18), i * 110);
+    });
+  },
+  horn(vehType) {
+    if (vehType === 'ksrtc') {
+      // Iconic KSRTC dual-tone air horn
+      this.playTone(220, 'sawtooth', 0.45, 0.22);
+      this.playTone(277, 'sawtooth', 0.45, 0.22);
+    } else if (vehType === 'auto') {
+      this.playTone(440, 'square', 0.2, 0.14);
+    } else if (vehType === 'bullet') {
+      this.playTone(110, 'sawtooth', 0.25, 0.2, 75);
+    } else {
+      this.playTone(180, 'sine', 0.4, 0.15);
+    }
+  },
+  siren() {
+    this.playTone(620, 'sine', 0.25, 0.12, 820);
+  }
+};
+
+// --- 2. GAME CONSTANTS & WORLD DATA ---
+const WORLD_WIDTH = 3600;
+const WORLD_HEIGHT = 3600;
+
+const ITEMS = {
+  axe: { id: 'axe', name: 'Kerala Steel Axe', icon: '🪓', type: 'tool', price: 150, desc: 'Chops coconut & teak trees for Timber.' },
+  pickaxe: { id: 'pickaxe', name: 'Laterite Pickaxe', icon: '⛏️', type: 'tool', price: 180, desc: 'Mines red Laterite (Chengallu) rocks.' },
+  rod: { id: 'rod', name: 'Bamboo Fishing Rod', icon: '🎣', type: 'tool', price: 120, desc: 'Fish in backwaters & rivers.' },
+  timber: { id: 'timber', name: 'Teak & Coconut Timber', icon: '🪵', type: 'resource', price: 45, desc: 'Essential wood for building your Veedu.' },
+  laterite: { id: 'laterite', name: 'Laterite Stone (Chengallu)', icon: '🧱', type: 'resource', price: 55, desc: 'Traditional red stone bricks of Kerala.' },
+  coconut: { id: 'coconut', name: 'Fresh Coconut (Thenga)', icon: '🥥', type: 'food', hunger: 18, hp: 5, price: 25, desc: 'Refreshing coconut water & kernel.' },
+  chaya: { id: 'chaya', name: 'Meter Chaya & Pazhampori', icon: '☕', type: 'food', hunger: 32, hp: 10, price: 35, desc: 'Hot tea with crispy banana fritters.' },
+  porotta: { id: 'porotta', name: 'Kerala Porotta & Roast', icon: '🍛', type: 'food', hunger: 65, hp: 25, price: 85, desc: 'Hearty meal that restores high hunger & health.' },
+  fuel: { id: 'fuel', name: 'Petrol / Diesel Can', icon: '⛽', type: 'consumable', price: 120, desc: 'Refills +50% fuel for your current/nearest vehicle.' },
+  medkit: { id: 'medkit', name: 'Ayurvedic Herbal Balm', icon: '🌿', type: 'consumable', hp: 55, price: 110, desc: 'Heals +55 Health using traditional herbs.' },
+  // Fish
+  karimeen: { id: 'karimeen', name: 'Karimeen (Pearl Spot)', icon: '🐟', type: 'fish', hunger: 45, hp: 15, price: 160, desc: 'Kerala state fish! High market value.' },
+  chemmeen: { id: 'chemmeen', name: 'Tiger Chemmeen (Prawns)', icon: '🦐', type: 'fish', hunger: 35, hp: 10, price: 120, desc: 'Prized backwater prawns.' },
+  ayala: { id: 'ayala', name: 'Ayala (Indian Mackerel)', icon: '🐠', type: 'fish', hunger: 30, hp: 8, price: 75, desc: 'Popular coastal fish.' },
+  varal: { id: 'varal', name: 'Giant Varal (Snakehead)', icon: '🐡', type: 'fish', hunger: 55, hp: 20, price: 240, desc: 'Rare trophy catch from deep backwaters.' },
+  // Black Market Contraband
+  spice_crate: { id: 'spice_crate', name: 'Smuggled Cardamom & Pepper', icon: '📦', type: 'contraband', buyPrice: 300, price: 620, heat: 22, desc: 'High-grade Idukki spice crate. Illegal to transport without permit.' },
+  uruli_antique: { id: 'uruli_antique', name: 'Antique Aranmula Brass Uruli', icon: '🏺', type: 'contraband', buyPrice: 550, price: 1150, heat: 35, desc: 'Rare heritage artifact sought by black market collectors.' },
+  fake_permit: { id: 'fake_permit', name: 'Forged Customs Clearance', icon: '📜', type: 'consumable', buyPrice: 250, price: 100, heat: -45, desc: 'Reduces Police Heat by 45% immediately.' }
+};
+
+const HOUSE_STAGES = [
+  { stage: 1, name: 'Cleared Homestead Plot', timber: 0, laterite: 0, cash: 0, desc: 'Your own land in Kuttanad waiting to be built.' },
+  { stage: 2, name: 'Laterite Foundation (Thara)', timber: 6, laterite: 6, cash: 200, desc: 'Solid red laterite plinth raised above monsoon waters.' },
+  { stage: 3, name: 'Laterite Walls & Teak Doors', timber: 12, laterite: 14, cash: 450, desc: 'Cool, sturdy walls with carved teakwood entrance.' },
+  { stage: 4, name: 'Terracotta Tiled Roof (Odu)', timber: 18, laterite: 10, cash: 800, desc: 'Iconic sloped Kerala clay-tile roof with courtyard.' },
+  { stage: 5, name: 'Heritage Tharavadu Mansion', timber: 25, laterite: 20, cash: 1500, desc: 'Complete Kerala dream home with Sit-out (Charupadi), Lanterns & Full Rest bonus!' }
+];
+
+const MISSIONS_DB = [
+  {
+    id: 'm1', category: 'Homestead', title: '1. Roots in Kuttanad',
+    desc: 'Gather 5 Timber from coconut/teak trees and 4 Laterite stones from red rocks.',
+    check: (s) => (s.inv.timber || 0) >= 5 && (s.inv.laterite || 0) >= 4,
+    progress: (s) => `Timber: ${Math.min(5, s.inv.timber || 0)}/5 • Laterite: ${Math.min(4, s.inv.laterite || 0)}/4`,
+    rewardCash: 350, rewardText: '+₹350 & Chaya Meal'
+  },
+  {
+    id: 'm2', category: 'Homestead', title: '2. Laying the Foundation',
+    desc: 'Open the Veedu Builder [B] at your homestead plot and build Stage 2 (Foundation).',
+    check: (s) => s.houseStage >= 2,
+    progress: (s) => `House Stage: ${s.houseStage}/2`,
+    rewardCash: 450, rewardText: '+₹450'
+  },
+  {
+    id: 'm3', category: 'Fishing', title: '3. Pearl of the Backwaters',
+    desc: 'Equip your Fishing Rod near water and catch at least 2 Karimeen (Pearl Spot).',
+    check: (s) => (s.stats.karimeenCaught || 0) >= 2,
+    progress: (s) => `Karimeen Caught: ${Math.min(2, s.stats.karimeenCaught || 0)}/2`,
+    rewardCash: 500, rewardText: '+₹500'
+  },
+  {
+    id: 'm4', category: 'Transport', title: '4. Auto-Rickshaw Hustle',
+    desc: 'Hop into a Yellow-Black Auto-Rickshaw [E] and visit the Thrissur-Kochi Angadi Market.',
+    check: (s) => s.stats.autoMarketVisited,
+    progress: (s) => s.stats.autoMarketVisited ? 'Completed!' : 'Drive Auto to Angadi Market',
+    rewardCash: 400, rewardText: '+₹400'
+  },
+  {
+    id: 'm5', category: 'Transport', title: '5. Aanavandi Express Captain',
+    desc: 'Drive the iconic red KSRTC Bus along NH-66 to the North Bus Stand checkpoint.',
+    check: (s) => s.stats.ksrtcRunDone,
+    progress: (s) => s.stats.ksrtcRunDone ? 'Route Completed!' : 'Drive KSRTC Bus to North Stand',
+    rewardCash: 750, rewardText: '+₹750'
+  },
+  {
+    id: 'm6', category: 'Underground', title: '6. Shadows of Mattancherry',
+    desc: 'Find the hidden Kallachanda Black Market at the Southwest Harbor (best visited at night) and buy a Smuggled Spice Crate.',
+    check: (s) => (s.stats.contrabandBought || 0) >= 1,
+    progress: (s) => `Contraband Acquired: ${Math.min(1, s.stats.contrabandBought || 0)}/1`,
+    rewardCash: 600, rewardText: '+₹600'
+  },
+  {
+    id: 'm7', category: 'Underground', title: '7. Smuggler’s Profit',
+    desc: 'Fence your contraband at the North Smuggler’s Drop-off Pier without getting busted!',
+    check: (s) => (s.stats.contrabandSold || 0) >= 1,
+    progress: (s) => `Contraband Fenced: ${Math.min(1, s.stats.contrabandSold || 0)}/1`,
+    rewardCash: 950, rewardText: '+₹950'
+  },
+  {
+    id: 'm8', category: 'Homestead', title: '8. Roof Over Your Head',
+    desc: 'Upgrade your Kerala Veedu to Stage 4 (Terracotta Tiled Roof).',
+    check: (s) => s.houseStage >= 4,
+    progress: (s) => `House Stage: ${s.houseStage}/4`,
+    rewardCash: 1200, rewardText: '+₹1,200'
+  },
+  {
+    id: 'm9', category: 'Backwaters', title: '9. Kettuvallam Voyager',
+    desc: 'Board a wooden Kettuvallam boat at the backwater dock and catch a Giant Varal fish.',
+    check: (s) => (s.stats.varalCaught || 0) >= 1,
+    progress: (s) => `Giant Varal Caught: ${Math.min(1, s.stats.varalCaught || 0)}/1`,
+    rewardCash: 1100, rewardText: '+₹1,100'
+  },
+  {
+    id: 'm10', category: 'Mastery', title: '10. Lord of the Tharavadu',
+    desc: 'Complete Stage 5 (Heritage Tharavadu Mansion) and accumulate ₹5,000 in cash.',
+    check: (s) => s.houseStage >= 5 && s.cash >= 5000,
+    progress: (s) => `Stage: ${s.houseStage}/5 • Cash: ₹${s.cash}/5000`,
+    rewardCash: 2500, rewardText: '+₹2,500 & Legend Title'
+  }
+];
+
+// --- 3. INPUT HANDLER ---
+const Input = {
+  keys: {},
+  mouse: { x: 0, y: 0, down: false },
+  init() {
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      this.keys[e.code] = true;
+      this.keys[e.key.toLowerCase()] = true;
+
+      if (!Game.started) return;
+      if (Fishing.active) {
+        if (e.code === 'Space') Fishing.pull(true);
+        if (e.code === 'Escape') Fishing.cancel();
+        return;
+      }
+      if (e.code === 'Escape') {
+        if (!document.getElementById('mainModal').classList.contains('hidden')) {
+          UI.closeModal();
+        } else {
+          UI.openModal('pause');
+        }
+        return;
+      }
+      if (!document.getElementById('mainModal').classList.contains('hidden')) return;
+
+      if (e.code === 'KeyE') Game.interact();
+      if (e.code === 'Space') Game.primaryAction();
+      if (e.code === 'KeyH') Game.honkHorn();
+      if (e.code === 'KeyI') UI.openModal('inventory');
+      if (e.code === 'KeyB') UI.openModal('house');
+      if (e.code === 'KeyM') UI.openModal('missions');
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys[e.code] = false;
+      this.keys[e.key.toLowerCase()] = false;
+      if (Fishing.active && e.code === 'Space') Fishing.pull(false);
+    });
+
+    const canvas = document.getElementById('gameCanvas');
+    canvas.addEventListener('mousedown', (e) => {
+      if (!Game.started || Fishing.active) return;
+      if (!document.getElementById('mainModal').classList.contains('hidden')) return;
+      this.mouse.down = true;
+      Game.primaryAction();
+    });
+    window.addEventListener('mouseup', () => { this.mouse.down = false; });
+  }
+};
+
+// --- 4. FISHING MINI-GAME ENGINE ---
+const Fishing = {
+  active: false,
+  markerPos: 50,
+  markerVel: 0,
+  targetPos: 40,
+  targetWidth: 26,
+  targetDir: 1,
+  progress: 30,
+  pulling: false,
+  inBoat: false,
+
+  start(inBoat = false) {
+    if ((Game.state.inv.rod || 0) <= 0) {
+      UI.toast('You need a Bamboo Fishing Rod! Buy one at the Angadi Market.', 'error');
+      return;
+    }
+    if (Game.state.stamina < 8) {
+      UI.toast('Too exhausted to fish! Eat food or rest at your Veedu.', 'error');
+      return;
+    }
+    AudioEngine.splash();
+    this.active = true;
+    this.inBoat = inBoat;
+    this.markerPos = 50;
+    this.markerVel = 0;
+    this.targetPos = 35 + Math.random() * 25;
+    this.targetWidth = inBoat ? 30 : 24;
+    this.progress = 32;
+    this.pulling = false;
+    document.getElementById('fishingModal').classList.remove('hidden');
+  },
+
+  pull(state) {
+    this.pulling = state;
+  },
+
+  cancel() {
+    this.active = false;
+    document.getElementById('fishingModal').classList.add('hidden');
+  },
+
+  update(dt) {
+    if (!this.active) return;
+
+    // Move green target zone organically
+    this.targetPos += this.targetDir * (18 + Math.random() * 14) * dt;
+    if (this.targetPos <= 5) { this.targetPos = 5; this.targetDir = 1; }
+    if (this.targetPos + this.targetWidth >= 95) { this.targetPos = 95 - this.targetWidth; this.targetDir = -1; }
+    if (Math.random() < 0.02) this.targetDir *= -1;
+
+    // Physics for player hook marker
+    if (this.pulling) {
+      this.markerVel += 145 * dt;
+    } else {
+      this.markerVel -= 115 * dt;
+    }
+    this.markerVel *= 0.92;
+    this.markerPos += this.markerVel * dt;
+    if (this.markerPos < 2) { this.markerPos = 2; this.markerVel = 0; }
+    if (this.markerPos > 96) { this.markerPos = 96; this.markerVel = 0; }
+
+    // Check overlap
+    const inside = this.markerPos >= this.targetPos && this.markerPos <= (this.targetPos + this.targetWidth);
+    if (inside) {
+      this.progress += 26 * dt;
+    } else {
+      this.progress -= 18 * dt;
+    }
+
+    // Update UI
+    document.getElementById('fishTargetZone').style.left = this.targetPos + '%';
+    document.getElementById('fishTargetZone').style.width = this.targetWidth + '%';
+    document.getElementById('fishMarker').style.left = this.markerPos + '%';
+    const pct = Math.max(0, Math.min(100, Math.round(this.progress)));
+    document.getElementById('fishProgressText').textContent = pct + '%';
+    document.getElementById('fishProgressBar').style.width = pct + '%';
+
+    if (this.progress >= 100) {
+      this.complete(true);
+    } else if (this.progress <= 0) {
+      this.complete(false);
+    }
+  },
+
+  complete(success) {
+    this.cancel();
+    Game.state.stamina = Math.max(0, Game.state.stamina - 8);
+    if (!success) {
+      UI.toast('The fish slipped off the hook!', 'error');
+      return;
+    }
+    AudioEngine.cash();
+    const roll = Math.random();
+    let caughtId = 'ayala';
+    if (this.inBoat && roll < 0.22) caughtId = 'varal';
+    else if (roll < 0.48) caughtId = 'karimeen';
+    else if (roll < 0.76) caughtId = 'chemmeen';
+
+    Game.addItem(caughtId, 1);
+    if (caughtId === 'karimeen') Game.state.stats.karimeenCaught = (Game.state.stats.karimeenCaught || 0) + 1;
+    if (caughtId === 'varal') Game.state.stats.varalCaught = (Game.state.stats.varalCaught || 0) + 1;
+
+    UI.toast(`Caught a fresh ${ITEMS[caughtId].name}! ${ITEMS[caughtId].icon}`, 'success');
+    Game.checkMissions();
+  }
+};
+
+// --- 5. MAIN GAME ENGINE ---
+const Game = {
+  canvas: null,
+  ctx: null,
+  miniCanvas: null,
+  miniCtx: null,
+  started: false,
+  lastTime: 0,
+  camera: { x: 0, y: 0 },
+  
+  // World entities
+  trees: [],
+  rocks: [],
+  vehicles: [],
+  pois: [],
+  policeCars: [],
+  rainDrops: [],
+  particles: [],
+  floatingTexts: [],
+
+  // Player & Persistent State
+  state: null,
+
+  defaultState() {
+    return {
+      x: 1650,
+      y: 1950,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      hp: 100,
+      maxHp: 100,
+      hunger: 85,
+      maxHunger: 100,
+      stamina: 100,
+      maxStamina: 100,
+      cash: 1250,
+      heat: 0,
+      day: 1,
+      timeOfDay: 8.5, // 0 - 24 hours
+      weather: 'clear', // 'clear' or 'monsoon'
+      weatherTimer: 90,
+      equippedTool: 'axe',
+      inVehicleId: null,
+      houseStage: 1,
+      housePos: { x: 1520, y: 1860 },
+      inv: {
+        axe: 1,
+        pickaxe: 1,
+        rod: 1,
+        coconut: 2,
+        chaya: 1,
+        timber: 2,
+        laterite: 1
+      },
+      completedMissions: [],
+      activeMissionIdx: 0,
+      dailyGig: null,
+      stats: {
+        karimeenCaught: 0,
+        varalCaught: 0,
+        autoMarketVisited: false,
+        ksrtcRunDone: false,
+        contrabandBought: 0,
+        contrabandSold: 0
+      }
+    };
+  },
+
+  init() {
+    this.canvas = document.getElementById('gameCanvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.miniCanvas = document.getElementById('minimapCanvas');
+    this.miniCtx = this.miniCanvas.getContext('2d');
+
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    Input.init();
+
+    // Check existing save
+    if (localStorage.getItem('kerala_life_save_v1')) {
+      document.getElementById('btnContinueSave').classList.remove('hidden');
+    }
+
+    // Init rain particles
+    for (let i = 0; i < 160; i++) {
+      this.rainDrops.push({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        len: 12 + Math.random() * 14,
+        speed: 550 + Math.random() * 250
+      });
+    }
+
+    this.generateWorld();
+    requestAnimationFrame((t) => this.loop(t));
+  },
+
+  resize() {
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
+  },
+
+  startNewGame() {
+    AudioEngine.init();
+    this.state = this.defaultState();
+    this.generateDailyGig();
+    this.generateWorld();
+    this.beginPlay();
+    UI.toast('Welcome to Kerala! Chop trees, build your Veedu, or explore!', 'success');
+  },
+
+  loadSavedGame() {
+    AudioEngine.init();
+    try {
+      const raw = localStorage.getItem('kerala_life_save_v1');
+      if (!raw) return this.startNewGame();
+      this.state = Object.assign(this.defaultState(), JSON.parse(raw));
+      this.state.inVehicleId = null;
+      if (!this.state.dailyGig) this.generateDailyGig();
+      this.generateWorld();
+      this.beginPlay();
+      UI.toast('Saved Kerala progress loaded!', 'success');
+    } catch (e) {
+      this.startNewGame();
+    }
+  },
+
+  saveGame(notify = false) {
+    if (!this.state) return;
+    try {
+      localStorage.setItem('kerala_life_save_v1', JSON.stringify(this.state));
+      if (notify) UI.toast('Game Saved to Browser!', 'success');
+    } catch (e) {}
+  },
+
+  beginPlay() {
+    this.started = true;
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('hudTopLeft').classList.remove('hidden');
+    document.getElementById('hudTopRight').classList.remove('hidden');
+    document.getElementById('hudBottom').classList.remove('hidden');
+    document.getElementById('touchControls').classList.remove('hidden');
+    this.updateHUD();
+  },
+
+  generateDailyGig() {
+    const gigs = [
+      { id: 'gig_fish', title: 'Chayakada Fish Supply', desc: 'Deliver 2 Ayala or Karimeen to the Angadi Market.', item: 'ayala', count: 2, reward: 320 },
+      { id: 'gig_timber', title: 'Carpenter Timber Order', desc: 'Gather 4 Timber for local boat builders.', item: 'timber', count: 4, reward: 280 },
+      { id: 'gig_coconut', title: 'Copra Mill Harvest', desc: 'Collect 5 Fresh Coconuts from palm trees.', item: 'coconut', count: 5, reward: 220 }
+    ];
+    this.state.dailyGig = gigs[Math.floor(Math.random() * gigs.length)];
+  },
+
+  // --- WORLD GENERATION (Biomes, Roads, Backwaters, POIs, Vehicles) ---
+  generateWorld() {
+    this.pois = [
+      { id: 'house', name: 'Your Homestead (Veedu)', icon: '🏠', x: 1520, y: 1860, radius: 75, color: '#fbbf24', type: 'house' },
+      { id: 'chayakada', name: 'Nair’s Chayakada (Tea Shop)', icon: '☕', x: 1860, y: 1740, radius: 65, color: '#34d399', type: 'market_normal' },
+      { id: 'angadi', name: 'Thrissur-Kochi Angadi Market', icon: '🏪', x: 2250, y: 1450, radius: 85, color: '#10b981', type: 'market_normal' },
+      { id: 'petrol', name: 'IndianOil NH-66 Petrol Pump', icon: '⛽', x: 2120, y: 1960, radius: 75, color: '#f59e0b', type: 'petrol' },
+      { id: 'north_stand', name: 'North KSRTC Bus Stand', icon: '🚏', x: 2250, y: 650, radius: 85, color: '#ef4444', type: 'bus_stand' },
+      { id: 'dock_east', name: 'Alappuzha Boat Jetty', icon: '⚓', x: 1120, y: 1860, radius: 75, color: '#38bdf8', type: 'dock' },
+      { id: 'black_market', name: 'Kallachanda (Hidden Black Market)', icon: '🕶️', x: 520, y: 2980, radius: 80, color: '#a855f7', type: 'market_black' },
+      { id: 'smuggler_pier', name: 'North Contraband Drop-off Pier', icon: '📦', x: 540, y: 580, radius: 80, color: '#ec4899', type: 'smuggler_drop' },
+      { id: 'police_hq', name: 'Kerala Police Station', icon: '🚓', x: 2680, y: 1650, radius: 80, color: '#3b82f6', type: 'police' }
+    ];
+
+    // Iconic Kerala Vehicles
+    this.vehicles = [
+      {
+        id: 'veh_auto1', name: 'Kerala Auto-Rickshaw (KL-07)', type: 'auto',
+        x: 1760, y: 1830, angle: 0, speed: 0, maxSpeed: 310, accel: 420, turnSpeed: 3.4,
+        fuel: 90, maxFuel: 100, isBoat: false, w: 34, h: 20
+      },
+      {
+        id: 'veh_ksrtc1', name: 'KSRTC Aanavandi Fast Passenger', type: 'ksrtc',
+        x: 2040, y: 1620, angle: -Math.PI / 2, speed: 0, maxSpeed: 360, accel: 240, turnSpeed: 1.9,
+        fuel: 85, maxFuel: 100, isBoat: false, w: 76, h: 28
+      },
+      {
+        id: 'veh_bullet1', name: 'Royal Bullet 350 Cruiser', type: 'bullet',
+        x: 1930, y: 1840, angle: 0, speed: 0, maxSpeed: 430, accel: 520, turnSpeed: 3.8,
+        fuel: 95, maxFuel: 100, isBoat: false, w: 30, h: 12
+      },
+      {
+        id: 'veh_boat1', name: 'Kettuvallam Backwater Boat', type: 'boat',
+        x: 980, y: 1860, angle: Math.PI, speed: 0, maxSpeed: 260, accel: 260, turnSpeed: 2.3,
+        fuel: 100, maxFuel: 100, isBoat: true, w: 68, h: 24
+      },
+      {
+        id: 'veh_boat2', name: 'Shikara River Ferry', type: 'boat',
+        x: 620, y: 2850, angle: -Math.PI / 2, speed: 0, maxSpeed: 280, accel: 280, turnSpeed: 2.5,
+        fuel: 100, maxFuel: 100, isBoat: true, w: 56, h: 20
+      }
+    ];
+
+    // Patrol Police Jeeps
+    this.policeCars = [
+      { id: 'cop1', x: 2550, y: 1450, angle: Math.PI, speed: 0, patrolOrigin: { x: 2550, y: 1450 } },
+      { id: 'cop2', x: 1850, y: 2550, angle: 0, speed: 0, patrolOrigin: { x: 1850, y: 2550 } }
+    ];
+
+    // Deterministic seeded-like generation of Coconut Palms, Teak Trees, and Laterite Rocks
+    this.trees = [];
+    this.rocks = [];
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let i = 0; i < 230; i++) {
+      const tx = 150 + rand() * (WORLD_WIDTH - 300);
+      const ty = 150 + rand() * (WORLD_HEIGHT - 300);
+      if (this.isWater(tx, ty) || this.isRoad(tx, ty) || this.nearPOI(tx, ty, 135)) continue;
+      const isCoconut = rand() < 0.62;
+      this.trees.push({
+        id: 'tree_' + i,
+        x: tx, y: ty,
+        kind: isCoconut ? 'coconut' : 'teak',
+        hp: isCoconut ? 3 : 4,
+        maxHp: isCoconut ? 3 : 4,
+        regrowTimer: 0,
+        shake: 0
+      });
+    }
+
+    for (let i = 0; i < 75; i++) {
+      const rx = 200 + rand() * (WORLD_WIDTH - 400);
+      const ry = 200 + rand() * (WORLD_HEIGHT - 400);
+      if (this.isWater(rx, ry) || this.isRoad(rx, ry) || this.nearPOI(rx, ry, 135)) continue;
+      this.rocks.push({
+        id: 'rock_' + i,
+        x: rx, y: ry,
+        hp: 3,
+        maxHp: 3,
+        regrowTimer: 0,
+        shake: 0
+      });
+    }
+  },
+
+  // --- TERRAIN QUERIES ---
+  isWater(x, y) {
+    // Western Backwater Lake & Winding River Channel (x < 1050 with organic curve)
+    const riverCurve = 1020 + Math.sin(y * 0.0022) * 140;
+    // Bridges across the river at y=1200 and y=2400
+    if ((Math.abs(y - 1200) < 42 || Math.abs(y - 2400) < 42) && x > 350 && x < 1200) {
+      return false; // Wooden/concrete bridge deck
+    }
+    // Keep southwest black market island & northwest pier dry
+    if (Math.hypot(x - 520, y - 2980) < 170) return false;
+    if (Math.hypot(x - 540, y - 580) < 170) return false;
+
+    if (x < riverCurve) return true;
+    // Eastern canal branch
+    if (y > 2650 && y < 2840 && x > 1000 && x < 2300) return true;
+    return false;
+  },
+
+  isRoad(x, y) {
+    // Main North-South NH-66 Highway around x = 2040
+    if (Math.abs(x - 2040) < 55 && y > 300 && y < 3300) return true;
+    // East-West Town Road at y = 1860 (from dock to east town)
+    if (Math.abs(y - 1860) < 45 && x > 1080 && x < 2900) return true;
+    // North Market Road at y = 1450
+    if (Math.abs(y - 1450) < 40 && x > 1400 && x < 2700) return true;
+    // Bridge connectors
+    if ((Math.abs(y - 1200) < 38 || Math.abs(y - 2400) < 38) && x > 380 && x < 2040) return true;
+    return false;
+  },
+
+  nearPOI(x, y, dist) {
+    return this.pois.some(p => Math.hypot(p.x - x, p.y - y) < dist);
+  },
+
+  getBiomeName(x, y) {
+    if (x < 1150 && y > 2600) return 'Mattancherry Shadows';
+    if (x < 1150) return 'Kuttanad Backwaters';
+    if (x > 1850 && x < 2650 && y > 1250 && y < 2100) return 'Kochi-Thrissur Angadi';
+    if (y < 1000) return 'Northern Highlands Edge';
+    return 'Coconut & Spice Groves';
+  },
+
+  // --- INVENTORY & ITEMS ---
+  addItem(id, qty = 1) {
+    this.state.inv[id] = (this.state.inv[id] || 0) + qty;
+    if (this.state.inv[id] <= 0) delete this.state.inv[id];
+  },
+
+  useItem(id) {
+    const item = ITEMS[id];
+    if (!item || !this.state.inv[id]) return;
+
+    if (item.type === 'tool') {
+      this.state.equippedTool = id;
+      UI.toast(`Equipped ${item.name} ${item.icon}`);
+      UI.openModal('inventory');
+      this.updateHUD();
+      return;
+    }
+
+    if (item.type === 'food') {
+      this.addItem(id, -1);
+      this.state.hunger = Math.min(this.state.maxHunger, this.state.hunger + (item.hunger || 20));
+      this.state.hp = Math.min(this.state.maxHp, this.state.hp + (item.hp || 5));
+      this.state.stamina = Math.min(this.state.maxStamina, this.state.stamina + 20);
+      AudioEngine.cash();
+      UI.toast(`Ate ${item.name}! Hunger +${item.hunger}, HP +${item.hp}`, 'success');
+      UI.openModal('inventory');
+      this.updateHUD();
+      return;
+    }
+
+    if (id === 'medkit') {
+      this.addItem(id, -1);
+      this.state.hp = Math.min(this.state.maxHp, this.state.hp + 55);
+      UI.toast('Applied Ayurvedic Herbal Balm! +55 HP', 'success');
+      UI.openModal('inventory');
+      this.updateHUD();
+      return;
+    }
+
+    if (id === 'fuel') {
+      const targetVeh = this.getActiveVehicle() || this.getNearestVehicle(160);
+      if (!targetVeh) {
+        UI.toast('Stand near a vehicle or sit inside one to refuel!', 'error');
+        return;
+      }
+      this.addItem(id, -1);
+      targetVeh.fuel = Math.min(targetVeh.maxFuel, targetVeh.fuel + 50);
+      UI.toast(`Refueled ${targetVeh.name} (+50%)!`, 'success');
+      UI.openModal('inventory');
+      return;
+    }
+
+    if (id === 'fake_permit') {
+      this.addItem(id, -1);
+      this.state.heat = Math.max(0, this.state.heat - 45);
+      UI.toast('Used Forged Clearance! Police Heat reduced by 45%.', 'success');
+      UI.openModal('inventory');
+      this.updateHUD();
+    }
+  },
+
+  // --- PLAYER ACTIONS ---
+  getActiveVehicle() {
+    if (!this.state.inVehicleId) return null;
+    return this.vehicles.find(v => v.id === this.state.inVehicleId) || null;
+  },
+
+  getNearestVehicle(maxDist = 75) {
+    let best = null, bestD = maxDist;
+    for (const v of this.vehicles) {
+      const d = Math.hypot(v.x - this.state.x, v.y - this.state.y);
+      if (d < bestD) { bestD = d; best = v; }
+    }
+    return best;
+  },
+
+  getNearestPOI(maxDist = 85) {
+    let best = null, bestD = maxDist;
+    for (const p of this.pois) {
+      const d = Math.hypot(p.x - this.state.x, p.y - this.state.y);
+      if (d < (p.radius || maxDist) && d < bestD + 30) { bestD = d; best = p; }
+    }
+    return best;
+  },
+
+  toggleVehicle() {
+    const active = this.getActiveVehicle();
+    if (active) {
+      // Exit vehicle safely onto land if possible
+      if (active.isBoat) {
+        // Find nearby shore point
+        let placed = false;
+        for (let a = 0; a < Math.PI * 2; a += 0.4) {
+          const sx = active.x + Math.cos(a) * 65;
+          const sy = active.y + Math.sin(a) * 65;
+          if (!this.isWater(sx, sy)) {
+            this.state.x = sx;
+            this.state.y = sy;
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) {
+          UI.toast('Pull the boat closer to a dock or shore to disembark!', 'error');
+          return;
+        }
+      } else {
+        this.state.x = active.x + Math.cos(active.angle + Math.PI / 2) * 36;
+        this.state.y = active.y + Math.sin(active.angle + Math.PI / 2) * 36;
+      }
+      this.state.inVehicleId = null;
+      document.getElementById('vehicleHud').classList.add('hidden');
+      UI.toast(`Exited ${active.name}`);
+      return;
+    }
+
+    const nearVeh = this.getNearestVehicle(85);
+    if (nearVeh) {
+      this.state.inVehicleId = nearVeh.id;
+      this.state.x = nearVeh.x;
+      this.state.y = nearVeh.y;
+      document.getElementById('vehicleHud').classList.remove('hidden');
+      document.getElementById('vehName').textContent = nearVeh.name;
+      AudioEngine.horn(nearVeh.type);
+      UI.toast(`Entered ${nearVeh.name}! Use WASD/Arrows to drive.`);
+    }
+  },
+
+  honkHorn() {
+    const v = this.getActiveVehicle();
+    if (v) {
+      AudioEngine.horn(v.type);
+      this.spawnFloatingText(v.x, v.y - 25, v.type === 'ksrtc' ? 'POM-POOOOM! 🚌' : 'BEEP BEEP! 📯', '#fbbf24');
+    }
+  },
+
+  interact() {
+    const activeVeh = this.getActiveVehicle();
+    // If on a boat, allow fishing directly from the boat!
+    if (activeVeh && activeVeh.isBoat && Math.abs(activeVeh.speed) < 35) {
+      const nearPoi = this.getNearestPOI(95);
+      if (!nearPoi) {
+        Fishing.start(true);
+        return;
+      }
+    }
+
+    // Check POIs first if close
+    const poi = this.getNearestPOI(95);
+    if (poi) {
+      if (poi.type === 'house') {
+        UI.openModal('house');
+        return;
+      }
+      if (poi.type === 'market_normal') {
+        if (activeVeh && activeVeh.type === 'auto' && poi.id === 'angadi') {
+          this.state.stats.autoMarketVisited = true;
+          this.checkMissions();
+        }
+        UI.openModal('market_normal', poi);
+        return;
+      }
+      if (poi.type === 'market_black') {
+        const isNight = this.state.timeOfDay >= 19 || this.state.timeOfDay <= 5.5;
+        if (!isNight) {
+          UI.toast('Kallachanda Black Market only operates under cover of night (7 PM - 5 AM)!', 'error');
+          return;
+        }
+        UI.openModal('market_black', poi);
+        return;
+      }
+      if (poi.type === 'smuggler_drop') {
+        UI.openModal('smuggler_drop', poi);
+        return;
+      }
+      if (poi.type === 'petrol') {
+        this.refuelAtPump();
+        return;
+      }
+      if (poi.type === 'police') {
+        UI.openModal('police', poi);
+        return;
+      }
+      if (poi.type === 'bus_stand') {
+        if (activeVeh && activeVeh.type === 'ksrtc') {
+          this.state.stats.ksrtcRunDone = true;
+          this.checkMissions();
+          UI.toast('KSRTC Express Route Checkpoint Verified! 🚌', 'success');
+        } else {
+          UI.toast('North KSRTC Bus Stand: Bring a KSRTC Aanavandi bus here for Express missions!');
+        }
+        return;
+      }
+    }
+
+    // Otherwise toggle vehicle if nearby
+    if (activeVeh || this.getNearestVehicle(85)) {
+      this.toggleVehicle();
+      return;
+    }
+
+    // Check if facing water on foot -> Fish!
+    const lookX = this.state.x + Math.cos(this.state.angle) * 42;
+    const lookY = this.state.y + Math.sin(this.state.angle) * 42;
+    if (this.isWater(lookX, lookY) || this.isWater(this.state.x, this.state.y)) {
+      Fishing.start(false);
+      return;
+    }
+
+    UI.toast('Nothing to interact with right here. Approach a tree, water, vehicle, or shop!');
+  },
+
+  refuelAtPump() {
+    const v = this.getActiveVehicle() || this.getNearestVehicle(140);
+    if (!v) {
+      UI.toast('Drive or park a vehicle near the IndianOil pump to refuel!', 'error');
+      return;
+    }
+    const needed = Math.ceil(v.maxFuel - v.fuel);
+    if (needed <= 2) {
+      UI.toast(`${v.name} tank is already full!`);
+      return;
+    }
+    const cost = Math.max(20, Math.round(needed * 1.5));
+    if (this.state.cash < cost) {
+      UI.toast(`Need ₹${cost} to fill tank!`, 'error');
+      return;
+    }
+    this.state.cash -= cost;
+    v.fuel = v.maxFuel;
+    AudioEngine.cash();
+    UI.toast(`Filled ${v.name} tank for ₹${cost}! ⛽`, 'success');
+    this.updateHUD();
+  },
+
+  primaryAction() {
+    const activeVeh = this.getActiveVehicle();
+    if (activeVeh) {
+      if (activeVeh.isBoat) {
+        Fishing.start(true);
+      } else {
+        this.honkHorn();
+      }
+      return;
+    }
+
+    // Check water in front for fishing
+    const reachX = this.state.x + Math.cos(this.state.angle) * 45;
+    const reachY = this.state.y + Math.sin(this.state.angle) * 45;
+    if (this.isWater(reachX, reachY)) {
+      Fishing.start(false);
+      return;
+    }
+
+    if (this.state.stamina < 4) {
+      UI.toast('Out of stamina! Eat a banana fritter or coconut.', 'error');
+      return;
+    }
+
+    // Chop nearby tree
+    for (const t of this.trees) {
+      if (t.regrowTimer > 0) continue;
+      if (Math.hypot(t.x - reachX, t.y - reachY) < 48 || Math.hypot(t.x - this.state.x, t.y - this.state.y) < 48) {
+        if ((this.state.inv.axe || 0) <= 0) {
+          UI.toast('Buy an Axe at the Angadi Market to chop trees!', 'error');
+          return;
+        }
+        this.state.stamina = Math.max(0, this.state.stamina - 4);
+        t.hp -= 1;
+        t.shake = 0.25;
+        AudioEngine.chop();
+        this.spawnParticles(t.x, t.y, '#a16207', 7);
+        if (t.hp <= 0) {
+          t.regrowTimer = 75; // Regrows in 75 seconds
+          const woodAmt = t.kind === 'teak' ? 3 : 2;
+          this.addItem('timber', woodAmt);
+          let msg = `+${woodAmt} Timber`;
+          if (t.kind === 'coconut') {
+            this.addItem('coconut', 2);
+            msg += ' & +2 Coconuts 🥥';
+          }
+          this.spawnFloatingText(t.x, t.y - 20, msg, '#34d399');
+          this.checkMissions();
+        } else {
+          this.spawnFloatingText(t.x, t.y - 20, 'Chop! 🪓', '#fbbf24');
+        }
+        return;
+      }
+    }
+
+    // Mine nearby laterite rock
+    for (const r of this.rocks) {
+      if (r.regrowTimer > 0) continue;
+      if (Math.hypot(r.x - reachX, r.y - reachY) < 48 || Math.hypot(r.x - this.state.x, r.y - this.state.y) < 48) {
+        if ((this.state.inv.pickaxe || 0) <= 0) {
+          UI.toast('Buy a Laterite Pickaxe at the market to mine stone!', 'error');
+          return;
+        }
+        this.state.stamina = Math.max(0, this.state.stamina - 5);
+        r.hp -= 1;
+        r.shake = 0.25;
+        AudioEngine.mine();
+        this.spawnParticles(r.x, r.y, '#b91c1c', 8);
+        if (r.hp <= 0) {
+          r.regrowTimer = 90;
+          this.addItem('laterite', 2);
+          this.spawnFloatingText(r.x, r.y - 20, '+2 Laterite Stone 🧱', '#f87171');
+          this.checkMissions();
+        } else {
+          this.spawnFloatingText(r.x, r.y - 20, 'Clink! ⛏️', '#fca5a5');
+        }
+        return;
+      }
+    }
+  },
+
+  upgradeHouse() {
+    const nextStage = this.state.houseStage + 1;
+    const plan = HOUSE_STAGES.find(h => h.stage === nextStage);
+    if (!plan) return;
+    if ((this.state.inv.timber || 0) < plan.timber || (this.state.inv.laterite || 0) < plan.laterite || this.state.cash < plan.cash) {
+      UI.toast('Not enough Timber, Laterite, or Cash for this upgrade!', 'error');
+      return;
+    }
+    this.addItem('timber', -plan.timber);
+    this.addItem('laterite', -plan.laterite);
+    this.state.cash -= plan.cash;
+    this.state.houseStage = nextStage;
+    AudioEngine.missionComplete();
+    UI.toast(`Upgraded Veedu to ${plan.name}! 🏠`, 'success');
+    this.checkMissions();
+    UI.openModal('house');
+    this.updateHUD();
+  },
+
+  sleepAtHouse() {
+    this.state.hp = this.state.maxHp;
+    this.state.stamina = this.state.maxStamina;
+    this.state.hunger = Math.max(25, this.state.hunger - 15);
+    this.state.timeOfDay = (this.state.timeOfDay + 7) % 24;
+    if (this.state.timeOfDay < 7) this.state.day += 1;
+    this.state.heat = Math.max(0, this.state.heat - 20);
+    this.generateDailyGig();
+    this.saveGame(false);
+    AudioEngine.missionComplete();
+    UI.toast('Slept peacefully in your Kerala Veedu! Health & Stamina restored.', 'success');
+    UI.closeModal();
+    this.updateHUD();
+  },
+
+  checkMissions() {
+    const m = MISSIONS_DB[this.state.activeMissionIdx];
+    if (m && !this.state.completedMissions.includes(m.id) && m.check(this.state)) {
+      this.state.completedMissions.push(m.id);
+      this.state.cash += m.rewardCash;
+      if (m.id === 'm1') this.addItem('chaya', 2);
+      AudioEngine.missionComplete();
+      UI.toast(`🎉 Mission Complete: ${m.title} (${m.rewardText})`, 'success');
+      if (this.state.activeMissionIdx < MISSIONS_DB.length - 1) {
+        this.state.activeMissionIdx += 1;
+      }
+      this.saveGame(false);
+    }
+  },
+
+  completeDailyGig() {
+    const g = this.state.dailyGig;
+    if (!g) return;
+    if ((this.state.inv[g.item] || 0) < g.count) {
+      UI.toast(`Need ${g.count}x ${ITEMS[g.item].name} to complete this gig!`, 'error');
+      return;
+    }
+    this.addItem(g.item, -g.count);
+    this.state.cash += g.reward;
+    AudioEngine.cash();
+    UI.toast(`Daily Gig Completed! Earned ₹${g.reward}!`, 'success');
+    this.generateDailyGig();
+    UI.openModal('missions');
+    this.updateHUD();
+  },
+
+  // --- SIMULATION STEP ---
+  update(dt) {
+    if (!this.started) return;
+
+    if (Fishing.active) {
+      Fishing.update(dt);
+      return;
+    }
+
+    const modalOpen = !document.getElementById('mainModal').classList.contains('hidden');
+
+    // Time & Weather Progression (1 real second = 3 in-game minutes)
+    this.state.timeOfDay += dt * 0.05;
+    if (this.state.timeOfDay >= 24) {
+      this.state.timeOfDay -= 24;
+      this.state.day += 1;
+    }
+
+    this.state.weatherTimer -= dt;
+    if (this.state.weatherTimer <= 0) {
+      this.state.weather = this.state.weather === 'clear' ? 'monsoon' : 'clear';
+      this.state.weatherTimer = this.state.weather === 'monsoon' ? 55 : 110;
+      UI.toast(this.state.weather === 'monsoon' ? '🌧️ Kerala Monsoon rains have arrived!' : '☀️ The skies have cleared over Kerala.');
+    }
+
+    // Survival Vitals Decay & Passive Regen
+    this.state.hunger = Math.max(0, this.state.hunger - dt * 0.22);
+    if (this.state.hunger <= 0) {
+      this.state.hp = Math.max(0, this.state.hp - dt * 1.5);
+    } else if (this.state.hunger > 60 && this.state.hp < this.state.maxHp) {
+      this.state.hp = Math.min(this.state.maxHp, this.state.hp + dt * 0.8);
+    }
+    this.state.stamina = Math.min(this.state.maxStamina, this.state.stamina + dt * 4.5);
+
+    if (this.state.hp <= 0) {
+      // Respawn at house with small hospital/rescue fee
+      this.state.hp = 75;
+      this.state.hunger = 60;
+      this.state.inVehicleId = null;
+      this.state.x = this.state.housePos.x;
+      this.state.y = this.state.housePos.y + 45;
+      const fee = Math.min(this.state.cash, 150);
+      this.state.cash -= fee;
+      document.getElementById('vehicleHud').classList.add('hidden');
+      UI.toast(`You collapsed and were rescued to your Veedu (-₹${fee}).`, 'error');
+    }
+
+    // Regrow trees & rocks
+    for (const t of this.trees) {
+      if (t.regrowTimer > 0) {
+        t.regrowTimer -= dt;
+        if (t.regrowTimer <= 0) t.hp = t.maxHp;
+      }
+      if (t.shake > 0) t.shake = Math.max(0, t.shake - dt);
+    }
+    for (const r of this.rocks) {
+      if (r.regrowTimer > 0) {
+        r.regrowTimer -= dt;
+        if (r.regrowTimer <= 0) r.hp = r.maxHp;
+      }
+      if (r.shake > 0) r.shake = Math.max(0, r.shake - dt);
+    }
+
+    // Movement (Vehicle vs On-Foot)
+    if (!modalOpen) {
+      const up = Input.keys['KeyW'] || Input.keys['ArrowUp'];
+      const down = Input.keys['KeyS'] || Input.keys['ArrowDown'];
+      const left = Input.keys['KeyA'] || Input.keys['ArrowLeft'];
+      const right = Input.keys['KeyD'] || Input.keys['ArrowRight'];
+
+      const activeVeh = this.getActiveVehicle();
+      if (activeVeh) {
+        // Vehicle Driving Physics
+        const hasFuel = activeVeh.fuel > 0;
+        const effectiveAccel = hasFuel ? activeVeh.accel : activeVeh.accel * 0.25;
+        const effectiveMax = hasFuel ? activeVeh.maxSpeed : activeVeh.maxSpeed * 0.3;
+
+        if (up) activeVeh.speed += effectiveAccel * dt;
+        else if (down) activeVeh.speed -= effectiveAccel * 0.8 * dt;
+        else activeVeh.speed *= 0.94;
+
+        activeVeh.speed = Math.max(-effectiveMax * 0.45, Math.min(effectiveMax, activeVeh.speed));
+
+        if (Math.abs(activeVeh.speed) > 8) {
+          const dir = activeVeh.speed >= 0 ? 1 : -1;
+          if (left) activeVeh.angle -= activeVeh.turnSpeed * dir * dt;
+          if (right) activeVeh.angle += activeVeh.turnSpeed * dir * dt;
+          if (hasFuel) {
+            const burnRate = activeVeh.type === 'ksrtc' ? 0.55 : 0.3;
+            activeVeh.fuel = Math.max(0, activeVeh.fuel - Math.abs(activeVeh.speed) * 0.002 * burnRate * dt);
+          }
+        }
+
+        const nx = activeVeh.x + Math.cos(activeVeh.angle) * activeVeh.speed * dt;
+        const ny = activeVeh.y + Math.sin(activeVeh.angle) * activeVeh.speed * dt;
+
+        // Terrain check: Boats only in water, Land vehicles only on land
+        const waterAtNext = this.isWater(nx, ny);
+        const validSurface = activeVeh.isBoat ? waterAtNext : !waterAtNext;
+        if (validSurface && nx > 60 && nx < WORLD_WIDTH - 60 && ny > 60 && ny < WORLD_HEIGHT - 60) {
+          activeVeh.x = nx;
+          activeVeh.y = ny;
+        } else {
+          activeVeh.speed *= -0.3;
+        }
+
+        this.state.x = activeVeh.x;
+        this.state.y = activeVeh.y;
+        this.state.angle = activeVeh.angle;
+
+        document.getElementById('vehSpeed').textContent = Math.abs(Math.round(activeVeh.speed * 0.24));
+        document.getElementById('vehFuelBar').style.width = Math.round((activeVeh.fuel / activeVeh.maxFuel) * 100) + '%';
+      } else {
+        // On-Foot Movement
+        let mx = 0, my = 0;
+        if (up) my -= 1;
+        if (down) my += 1;
+        if (left) mx -= 1;
+        if (right) mx += 1;
+
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my);
+          mx /= len; my /= len;
+          const speed = 175;
+          const nx = this.state.x + mx * speed * dt;
+          const ny = this.state.y + my * speed * dt;
+          this.state.angle = Math.atan2(my, mx);
+
+          if (!this.isWater(nx, ny) && nx > 50 && nx < WORLD_WIDTH - 50 && ny > 50 && ny < WORLD_HEIGHT - 50) {
+            this.state.x = nx;
+            this.state.y = ny;
+          }
+        }
+      }
+    }
+
+    // Police Patrol & Chase AI when Heat > 0
+    this.updatePolice(dt);
+
+    // Update particles & floating text
+    this.particles = this.particles.filter(p => {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      return p.life > 0;
+    });
+    this.floatingTexts = this.floatingTexts.filter(ft => {
+      ft.y -= 28 * dt;
+      ft.life -= dt;
+      return ft.life > 0;
+    });
+
+    // Camera follow
+    this.camera.x = Math.max(0, Math.min(WORLD_WIDTH - this.canvas.width, this.state.x - this.canvas.width / 2));
+    this.camera.y = Math.max(0, Math.min(WORLD_HEIGHT - this.canvas.height, this.state.y - this.canvas.height / 2));
+
+    // Context Prompt & HUD updates
+    this.updateContextPrompt();
+    this.updateHUD();
+  },
+
+  updatePolice(dt) {
+    if (this.state.heat > 0) {
+      this.state.heat = Math.max(0, this.state.heat - dt * 0.45);
+    }
+
+    for (const cop of this.policeCars) {
+      const distToPlayer = Math.hypot(this.state.x - cop.x, this.state.y - cop.y);
+      if (this.state.heat >= 20 && distToPlayer < 950 && !this.isWater(this.state.x, this.state.y)) {
+        // Chase player!
+        const targetAngle = Math.atan2(this.state.y - cop.y, this.state.x - cop.x);
+        cop.angle = targetAngle;
+        const nx = cop.x + Math.cos(cop.angle) * 210 * dt;
+        const ny = cop.y + Math.sin(cop.angle) * 210 * dt;
+        if (!this.isWater(nx, ny)) {
+          cop.x = nx;
+          cop.y = ny;
+        }
+        if (Math.random() < 0.015) AudioEngine.siren();
+
+        // Bust player if caught!
+        if (distToPlayer < 42) {
+          const fine = Math.min(this.state.cash, Math.round(250 + this.state.heat * 6));
+          this.state.cash -= fine;
+          this.state.heat = 0;
+          // Confiscate contraband
+          delete this.state.inv.spice_crate;
+          delete this.state.inv.uruli_antique;
+          cop.x = cop.patrolOrigin.x;
+          cop.y = cop.patrolOrigin.y;
+          UI.toast(`🚨 BUSTED by Kerala Police! Contraband seized & fined ₹${fine}!`, 'error');
+        }
+      } else {
+        // Gentle patrol
+        cop.angle += 0.35 * dt;
+        const nx = cop.x + Math.cos(cop.angle) * 70 * dt;
+        const ny = cop.y + Math.sin(cop.angle) * 70 * dt;
+        if (!this.isWater(nx, ny)) {
+          cop.x = nx;
+          cop.y = ny;
+        } else {
+          cop.angle += Math.PI;
+        }
+      }
+    }
+  },
+
+  updateContextPrompt() {
+    const promptEl = document.getElementById('contextPrompt');
+    const textEl = document.getElementById('contextText');
+    const iconEl = document.getElementById('contextIcon');
+
+    const poi = this.getNearestPOI(95);
+    const veh = !this.state.inVehicleId ? this.getNearestVehicle(80) : null;
+    const reachX = this.state.x + Math.cos(this.state.angle) * 45;
+    const reachY = this.state.y + Math.sin(this.state.angle) * 45;
+
+    if (poi) {
+      promptEl.classList.remove('hidden');
+      iconEl.textContent = poi.icon;
+      textEl.textContent = `Press [E] to enter ${poi.name}`;
+      return;
+    }
+    if (veh) {
+      promptEl.classList.remove('hidden');
+      iconEl.textContent = veh.isBoat ? '⛵' : '🚌';
+      textEl.textContent = `Press [E] to drive ${veh.name}`;
+      return;
+    }
+    if (!this.state.inVehicleId && this.isWater(reachX, reachY)) {
+      promptEl.classList.remove('hidden');
+      iconEl.textContent = '🎣';
+      textEl.textContent = `Press [E] or [Space] to Fish in Backwaters`;
+      return;
+    }
+    promptEl.classList.add('hidden');
+  },
+
+  updateHUD() {
+    const s = this.state;
+    document.getElementById('hudCash').textContent = `₹ ${s.cash.toLocaleString('en-IN')}`;
+    document.getElementById('hudLocation').textContent = this.getBiomeName(s.x, s.y);
+
+    // Format clock
+    const hrs = Math.floor(s.timeOfDay);
+    const mins = Math.floor((s.timeOfDay - hrs) * 60);
+    const ampm = hrs >= 12 ? 'PM' : 'AM';
+    const h12 = hrs % 12 === 0 ? 12 : hrs % 12;
+    const dayIcon = (hrs >= 6 && hrs < 18) ? '☀️' : '🌙';
+    document.getElementById('hudTime').textContent = `Day ${s.day} • ${String(h12).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${ampm} ${dayIcon}`;
+
+    document.getElementById('valHp').textContent = `${Math.round(s.hp)}/${s.maxHp}`;
+    document.getElementById('barHp').style.width = `${(s.hp / s.maxHp) * 100}%`;
+    document.getElementById('valHunger').textContent = `${Math.round(s.hunger)}/${s.maxHunger}`;
+    document.getElementById('barHunger').style.width = `${(s.hunger / s.maxHunger) * 100}%`;
+    document.getElementById('valStamina').textContent = `${Math.round(s.stamina)}/${s.maxStamina}`;
+    document.getElementById('barStamina').style.width = `${(s.stamina / s.maxStamina) * 100}%`;
+
+    const heatBox = document.getElementById('heatContainer');
+    if (s.heat > 0) {
+      heatBox.classList.remove('hidden');
+      document.getElementById('valHeat').textContent = `${Math.round(s.heat)}%`;
+      document.getElementById('barHeat').style.width = `${Math.min(100, s.heat)}%`;
+    } else {
+      heatBox.classList.add('hidden');
+    }
+
+    document.getElementById('hudWeatherLabel').textContent = s.weather === 'monsoon' ? '🌧️ Monsoon Rain' : '🌤️ Clear Breeze';
+
+    // Active Mission HUD
+    const m = MISSIONS_DB[s.activeMissionIdx];
+    if (m) {
+      document.getElementById('hudMissionTitle').textContent = m.title;
+      document.getElementById('hudMissionDesc').textContent = m.desc;
+      document.getElementById('hudMissionProg').textContent = s.completedMissions.includes(m.id) ? '✅ All Story Missions Completed!' : m.progress(s);
+    }
+  },
+
+  spawnParticles(x, y, color, count = 6) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 80;
+      this.particles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, color, life: 0.45 });
+    }
+  },
+
+  spawnFloatingText(x, y, text, color = '#ffffff') {
+    this.floatingTexts.push({ x, y, text, color, life: 1.3 });
+  },
+
+  // --- RENDERING ENGINE ---
+  render() {
+    const ctx = this.ctx;
+    const cw = this.canvas.width;
+    const ch = this.canvas.height;
+    ctx.clearRect(0, 0, cw, ch);
+
+    if (!this.started) return;
+
+    ctx.save();
+    ctx.translate(-this.camera.x, -this.camera.y);
+
+    // 1. Lush Kerala Emerald Grass Base
+    ctx.fillStyle = '#1b4332';
+    ctx.fillRect(this.camera.x, this.camera.y, cw, ch);
+
+    // Subtle grass texture grid
+    ctx.fillStyle = '#22523d';
+    const startX = Math.floor(this.camera.x / 120) * 120;
+    const startY = Math.floor(this.camera.y / 120) * 120;
+    for (let gx = startX; gx < this.camera.x + cw + 120; gx += 120) {
+      for (let gy = startY; gy < this.camera.y + ch + 120; gy += 120) {
+        if (((gx + gy) / 120) % 2 === 0) {
+          ctx.fillRect(gx, gy, 60, 60);
+        }
+      }
+    }
+
+    // 2. Backwaters & Rivers (Kuttanad)
+    ctx.fillStyle = '#0284c7';
+    const tileStep = 40;
+    const wx0 = Math.floor(this.camera.x / tileStep) * tileStep;
+    const wy0 = Math.floor(this.camera.y / tileStep) * tileStep;
+    for (let x = wx0; x < this.camera.x + cw + tileStep; x += tileStep) {
+      for (let y = wy0; y < this.camera.y + ch + tileStep; y += tileStep) {
+        if (this.isWater(x + 20, y + 20)) {
+          ctx.fillStyle = ((x + y) / 40) % 2 === 0 ? '#0369a1' : '#0284c7';
+          ctx.fillRect(x, y, tileStep + 1, tileStep + 1);
+        }
+      }
+    }
+
+    // 3. Roads (NH-66 & Town Roads) & Bridges
+    ctx.fillStyle = '#334155';
+    // NH-66
+    ctx.fillRect(2040 - 55, 300, 110, 3000);
+    // East-West Road
+    ctx.fillRect(1080, 1860 - 45, 1820, 90);
+    // Angadi Road
+    ctx.fillRect(1400, 1450 - 40, 1300, 80);
+    // Bridges
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(380, 1200 - 38, 1660, 76);
+    ctx.fillRect(380, 2400 - 38, 1660, 76);
+
+    // Road Dashed Markings
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([22, 22]);
+    ctx.beginPath();
+    ctx.moveTo(2040, 320); ctx.lineTo(2040, 3280);
+    ctx.moveTo(1100, 1860); ctx.lineTo(2880, 1860);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 4. POIs & Buildings
+    for (const p of this.pois) {
+      if (p.type === 'house') {
+        this.drawKeralaHouse(ctx, p.x, p.y, this.state.houseStage);
+      } else {
+        this.drawBuildingPOI(ctx, p);
+      }
+    }
+
+    // 5. Laterite Rocks
+    for (const r of this.rocks) {
+      if (r.regrowTimer > 0) continue;
+      if (Math.abs(r.x - this.state.x) > cw * 0.7 || Math.abs(r.y - this.state.y) > ch * 0.7) continue;
+      const sx = r.shake > 0 ? (Math.random() - 0.5) * 6 : 0;
+      ctx.fillStyle = '#991b1b';
+      ctx.beginPath();
+      ctx.arc(r.x + sx, r.y, 20, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(r.x - 4 + sx, r.y - 4, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 6. Vehicles
+    for (const v of this.vehicles) {
+      this.drawVehicle(ctx, v);
+    }
+
+    // 7. Kerala Police Jeeps
+    for (const cop of this.policeCars) {
+      this.drawPoliceJeep(ctx, cop);
+    }
+
+    // 8. Player Character (if not inside vehicle)
+    if (!this.state.inVehicleId) {
+      this.drawPlayer(ctx);
+    }
+
+    // 9. Coconut Palms & Teak Trees (drawn above player for canopy depth)
+    for (const t of this.trees) {
+      if (t.regrowTimer > 0) continue;
+      if (Math.abs(t.x - this.state.x) > cw * 0.75 || Math.abs(t.y - this.state.y) > ch * 0.75) continue;
+      this.drawTree(ctx, t);
+    }
+
+    // 10. Particles & Floating Combat/Harvest Text
+    for (const p of this.particles) {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x, p.y, 5, 5);
+    }
+    ctx.font = 'bold 14px Inter';
+    ctx.textAlign = 'center';
+    for (const ft of this.floatingTexts) {
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+
+    ctx.restore();
+
+    // 11. Day/Night Lighting Overlay
+    this.renderDayNightOverlay(ctx, cw, ch);
+
+    // 12. Monsoon Rain Overlay
+    if (this.state.weather === 'monsoon') {
+      this.renderRain(ctx, cw, ch);
+    }
+
+    // 13. Minimap Radar
+    this.renderMinimap();
+  },
+
+  drawKeralaHouse(ctx, x, y, stage) {
+    // Plot border
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 75, y - 65, 150, 130);
+
+    if (stage === 1) {
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.35)';
+      ctx.fillRect(x - 65, y - 55, 130, 110);
+    } else if (stage === 2) {
+      // Laterite Foundation
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(x - 65, y - 55, 130, 110);
+    } else if (stage === 3) {
+      // Walls
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(x - 65, y - 55, 130, 110);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(x - 65, y - 55, 130, 110);
+    } else {
+      // Stage 4 & 5: Iconic Sloped Terracotta Tiled Roof (Odu)
+      ctx.fillStyle = '#c2410c';
+      ctx.beginPath();
+      ctx.moveTo(x - 80, y + 60);
+      ctx.lineTo(x - 60, y - 65);
+      ctx.lineTo(x + 60, y - 65);
+      ctx.lineTo(x + 80, y + 60);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Roof ridge
+      ctx.strokeStyle = '#fdba74';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 55, y - 10);
+      ctx.lineTo(x + 55, y - 10);
+      ctx.stroke();
+
+      if (stage >= 5) {
+        // Golden Courtyard Lanterns
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(x - 75, y + 62, 6, 0, Math.PI * 2);
+        ctx.arc(x + 75, y + 62, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = '#fef08a';
+    ctx.font = 'bold 12px Inter';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🏠 Veedu (Stage ${stage}/5)`, x, y - 74);
+  },
+
+  drawBuildingPOI(ctx, p) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath();
+    ctx.roundRect(p.x - 52, p.y - 42, 104, 84, 16);
+    ctx.fill();
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.font = '26px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.icon, p.x, p.y + 8);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 11px Inter';
+    ctx.fillText(p.name, p.x, p.y - 50);
+  },
+
+  drawVehicle(ctx, v) {
+    ctx.save();
+    ctx.translate(v.x, v.y);
+    ctx.rotate(v.angle);
+
+    if (v.type === 'ksrtc') {
+      // Iconic KSRTC Red & Yellow Aanavandi Bus
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.roundRect(-v.w / 2, -v.h / 2, v.w, v.h, 6);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-v.w / 2 + 4, -v.h / 2 + 4, v.w - 8, 6);
+      ctx.fillRect(-v.w / 2 + 4, v.h / 2 - 10, v.w - 8, 6);
+      // Windshield
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillRect(v.w / 2 - 12, -v.h / 2 + 4, 8, v.h - 8);
+    } else if (v.type === 'auto') {
+      // Kerala Black & Yellow Auto-Rickshaw
+      ctx.fillStyle = '#18181b';
+      ctx.beginPath();
+      ctx.roundRect(-v.w / 2, -v.h / 2, v.w, v.h, 6);
+      ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-v.w / 2, -v.h / 2, v.w * 0.45, v.h);
+    } else if (v.type === 'bullet') {
+      // Royal Bullet Cruiser
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath();
+      ctx.roundRect(-v.w / 2, -v.h / 2, v.w, v.h, 4);
+      ctx.fill();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-4, -4, 10, 8);
+    } else {
+      // Kettuvallam / Shikara Wooden Boat
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, v.w / 2, v.h / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.roundRect(-v.w * 0.25, -v.h * 0.38, v.w * 0.5, v.h * 0.76, 6);
+      ctx.fill();
+    }
+
+    // Headlights at night
+    const isNight = this.state.timeOfDay >= 19 || this.state.timeOfDay <= 5.5;
+    if (isNight && this.state.inVehicleId === v.id) {
+      const grad = ctx.createRadialGradient(v.w / 2, 0, 5, v.w / 2 + 90, 0, 130);
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(v.w / 2, -8);
+      ctx.lineTo(v.w / 2 + 180, -70);
+      ctx.lineTo(v.w / 2 + 180, 70);
+      ctx.lineTo(v.w / 2, 8);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  },
+
+  drawPoliceJeep(ctx, cop) {
+    ctx.save();
+    ctx.translate(cop.x, cop.y);
+    ctx.rotate(cop.angle);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.beginPath();
+    ctx.roundRect(-22, -13, 44, 26, 5);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-10, -11, 20, 22);
+    // Flashing beacon
+    const blink = Math.floor(Date.now() / 220) % 2 === 0;
+    ctx.fillStyle = blink ? '#ef4444' : '#3b82f6';
+    ctx.fillRect(-3, -6, 6, 12);
+    ctx.restore();
+  },
+
+  drawPlayer(ctx) {
+    const s = this.state;
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.angle);
+
+    // Traditional White Mundu lower wrap + Emerald Shirt
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#059669';
+    ctx.beginPath();
+    ctx.arc(0, 0, 11, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.arc(4, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  },
+
+  drawTree(ctx, t) {
+    const sx = t.shake > 0 ? (Math.random() - 0.5) * 6 : 0;
+    // Trunk shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.arc(t.x + 8, t.y + 8, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (t.kind === 'coconut') {
+      // Star-shaped Coconut Palm Fronds
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3 + 0.2;
+        ctx.beginPath();
+        ctx.moveTo(t.x + sx, t.y);
+        ctx.lineTo(t.x + sx + Math.cos(a) * 32, t.y + Math.sin(a) * 32);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#854d0e';
+      ctx.beginPath();
+      ctx.arc(t.x + sx, t.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Broad Teak / Jackfruit Canopy
+      ctx.fillStyle = '#166534';
+      ctx.beginPath();
+      ctx.arc(t.x + sx, t.y, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(t.x - 5 + sx, t.y - 5, 16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+
+  renderDayNightOverlay(ctx, cw, ch) {
+    const t = this.state.timeOfDay;
+    let alpha = 0;
+    if (t >= 19.5 || t <= 5) alpha = 0.58;
+    else if (t > 17.5) alpha = ((t - 17.5) / 2) * 0.58;
+    else if (t < 6.5) alpha = ((6.5 - t) / 1.5) * 0.58;
+
+    if (alpha > 0.02) {
+      ctx.fillStyle = `rgba(5, 12, 28, ${alpha.toFixed(2)})`;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Warm lantern glow around player at night
+      const px = this.state.x - this.camera.x;
+      const py = this.state.y - this.camera.y;
+      const grad = ctx.createRadialGradient(px, py, 15, px, py, 160);
+      grad.addColorStop(0, 'rgba(253, 224, 71, 0.22)');
+      grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, 160, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  },
+
+  renderRain(ctx, cw, ch) {
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const d of this.rainDrops) {
+      d.x -= 90 * 0.016;
+      d.y += d.speed * 0.016;
+      if (d.y > ch) { d.y = -20; d.x = Math.random() * cw; }
+      if (d.x < 0) d.x += cw;
+      ctx.moveTo(d.x, d.y);
+      ctx.lineTo(d.x - 4, d.y + d.len);
+    }
+    ctx.stroke();
+  },
+
+  renderMinimap() {
+    const mctx = this.miniCtx;
+    const w = this.miniCanvas.width;
+    const h = this.miniCanvas.height;
+    const scale = w / WORLD_WIDTH;
+
+    mctx.fillStyle = '#064e3b';
+    mctx.fillRect(0, 0, w, h);
+
+    // Water strip on left
+    mctx.fillStyle = '#0284c7';
+    mctx.fillRect(0, 0, 1020 * scale, h);
+
+    // NH-66 line
+    mctx.fillStyle = '#64748b';
+    mctx.fillRect(2040 * scale - 1, 0, 3, h);
+
+    // POIs
+    for (const p of this.pois) {
+      mctx.fillStyle = p.color;
+      mctx.beginPath();
+      mctx.arc(p.x * scale, p.y * scale, 3.2, 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    // Player dot
+    mctx.fillStyle = '#ffffff';
+    mctx.beginPath();
+    mctx.arc(this.state.x * scale, this.state.y * scale, 3.8, 0, Math.PI * 2);
+    mctx.fill();
+  },
+
+  loop(timestamp) {
+    const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
+    this.lastTime = timestamp;
+
+    this.update(dt);
+    this.render();
+
+    requestAnimationFrame((t) => this.loop(t));
+  },
+
+  // --- DOWNLOAD STANDALONE INDEX.HTML FOR GITHUB PAGES ---
+  downloadForGitHub() {
+    const fullHTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([fullHTML], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    UI.toast('Downloaded standalone index.html! Ready to upload to GitHub Pages.', 'success');
+  }
+};
+
+// --- 6. UI MODALS & INTERFACES ---
+const UI = {
+  toast(msg, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    const border = type === 'error' ? 'border-rose-500 text-rose-200' : type === 'success' ? 'border-emerald-400 text-emerald-200' : 'border-amber-400 text-amber-100';
+    el.className = `glass-dark px-4 py-2 rounded-full border ${border} text-xs font-bold shadow-xl transition-all duration-300`;
+    el.textContent = msg;
+    container.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      setTimeout(() => el.remove(), 300);
+    }, 3200);
+  },
+
+  closeModal() {
+    document.getElementById('mainModal').classList.add('hidden');
+  },
+
+  openModal(type, data = null) {
+    const modal = document.getElementById('mainModal');
+    const icon = document.getElementById('modalIcon');
+    const title = document.getElementById('modalTitle');
+    const sub = document.getElementById('modalSubtitle');
+    const body = document.getElementById('modalBody');
+    const s = Game.state;
+
+    modal.classList.remove('hidden');
+
+    if (type === 'inventory') {
+      icon.textContent = '🎒';
+      title.textContent = 'Jhola Bag & Crafting';
+      sub.textContent = `Cash: ₹${s.cash.toLocaleString('en-IN')} • Equipped: ${ITEMS[s.equippedTool]?.name || 'None'}`;
+
+      const entries = Object.entries(s.inv);
+      let invHtml = entries.length === 0
+        ? '<p class="text-slate-400 text-center py-6">Your bag is empty. Chop trees, fish, or visit the market!</p>'
+        : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">`;
+
+      for (const [id, qty] of entries) {
+        const it = ITEMS[id];
+        if (!it) continue;
+        const canUse = ['tool', 'food', 'consumable'].includes(it.type);
+        invHtml += `
+          <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-white">${it.icon} ${it.name} <span class="text-emerald-400">x${qty}</span></div>
+              <div class="text-[11px] text-slate-400">${it.desc}</div>
+            </div>
+            ${canUse ? `<button onclick="Game.useItem('${id}')" class="btn-kerala px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">${it.type === 'tool' ? 'Equip' : 'Use'}</button>` : ''}
+          </div>`;
+      }
+      if (entries.length > 0) invHtml += '</div>';
+
+      // Quick Campfire Craft section
+      invHtml += `
+        <div class="pt-3 border-t border-white/10">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">🔥 Quick Survival Crafting</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white">🎣 Bamboo Fishing Rod</div>
+                <div class="text-[11px] text-slate-400">Requires: 2 Timber + ₹50</div>
+              </div>
+              <button onclick="UI.craftItem('rod', 2, 50)" class="btn-gold px-3 py-1.5 rounded-xl text-xs font-bold">Craft</button>
+            </div>
+            <div class="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between">
+              <div>
+                <div class="font-bold text-white">🌿 Ayurvedic Balm</div>
+                <div class="text-[11px] text-slate-400">Requires: 2 Coconuts + ₹40</div>
+              </div>
+              <button onclick="UI.craftCoconutBalm()" class="btn-gold px-3 py-1.5 rounded-xl text-xs font-bold">Craft</button>
+            </div>
+          </div>
+        </div>`;
+      body.innerHTML = invHtml;
+    }
+
+    else if (type === 'house') {
+      icon.textContent = '🏠';
+      title.textContent = 'Kerala Veedu (Homestead Builder)';
+      sub.textContent = `Current Stage ${s.houseStage}/5: ${HOUSE_STAGES[s.houseStage - 1].name}`;
+
+      const curr = HOUSE_STAGES[s.houseStage - 1];
+      const next = HOUSE_STAGES[s.houseStage];
+      const atHouse = Math.hypot(s.x - s.housePos.x, s.y - s.housePos.y) < 120;
+
+      let html = `
+        <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold uppercase text-emerald-400">Current Home Status</div>
+            <div class="text-base font-extrabold text-white mt-0.5">${curr.name}</div>
+            <div class="text-xs text-slate-300 mt-1">${curr.desc}</div>
+          </div>
+          ${atHouse
+            ? `<button onclick="Game.sleepAtHouse()" class="btn-gold px-4 py-2.5 rounded-xl text-xs font-extrabold shrink-0">🛏️ Sleep & Rest (Full HP/Stamina)</button>`
+            : `<span class="text-xs text-amber-300 font-semibold">Walk to your Homestead Plot to Sleep</span>`}
+        </div>`;
+
+      if (next) {
+        html += `
+          <div class="bg-white/5 border border-amber-400/30 rounded-2xl p-4">
+            <div class="text-xs font-bold uppercase text-amber-400">Next Upgrade: Stage ${next.stage}</div>
+            <div class="text-base font-extrabold text-white mt-0.5">${next.name}</div>
+            <p class="text-xs text-slate-300 mt-1">${next.desc}</p>
+            <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+              <div class="bg-black/40 p-2.5 rounded-xl">🪵 Timber: <b>${s.inv.timber || 0} / ${next.timber}</b></div>
+              <div class="bg-black/40 p-2.5 rounded-xl">🧱 Laterite: <b>${s.inv.laterite || 0} / ${next.laterite}</b></div>
+              <div class="bg-black/40 p-2.5 rounded-xl">💰 Cash: <b>₹${s.cash} / ₹${next.cash}</b></div>
+            </div>
+            <button onclick="Game.upgradeHouse()" class="btn-kerala w-full mt-4 py-2.5 rounded-xl text-xs font-extrabold">
+              🔨 Construct ${next.name}
+            </button>
+          </div>`;
+      } else {
+        html += `<div class="text-center p-4 text-emerald-400 font-bold">🎉 You have built the grand Heritage Tharavadu Mansion!</div>`;
+      }
+      body.innerHTML = html;
+    }
+
+    else if (type === 'market_normal') {
+      icon.textContent = data?.icon || '🏪';
+      title.textContent = data?.name || 'Kerala Angadi Market';
+      sub.textContent = `Your Cash: ₹${s.cash.toLocaleString('en-IN')} • Buy supplies or sell your catch & timber`;
+
+      const buyList = ['chaya', 'porotta', 'coconut', 'fuel', 'medkit', 'axe', 'pickaxe', 'rod'];
+      const sellList = ['karimeen', 'chemmeen', 'ayala', 'varal', 'timber', 'laterite', 'coconut'];
+
+      let html = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">🛒 Buy Goods</h4>
+            <div class="space-y-2">
+              ${buyList.map(id => {
+                const it = ITEMS[id];
+                return `<div class="bg-white/5 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-xs text-white">${it.icon} ${it.name}</div>
+                    <div class="text-[11px] text-slate-400">${it.desc}</div>
+                  </div>
+                  <button onclick="UI.buyItem('${id}', ${it.price}, 'market_normal')" class="btn-kerala px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">₹${it.price}</button>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">💰 Sell Your Harvest & Fish</h4>
+            <div class="space-y-2">
+              ${sellList.map(id => {
+                const it = ITEMS[id];
+                const owned = s.inv[id] || 0;
+                return `<div class="bg-white/5 border border-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-bold text-xs text-white">${it.icon} ${it.name} <span class="text-amber-300">(Owned: ${owned})</span></div>
+                    <div class="text-[11px] text-slate-400">Market rate: ₹${it.price} each</div>
+                  </div>
+                  <button onclick="UI.sellItem('${id}', ${it.price}, 'market_normal')" ${owned <= 0 ? 'disabled' : ''} class="${owned > 0 ? 'btn-gold' : 'bg-white/10 opacity-40'} px-3 py-1.5 rounded-lg text-xs font-bold shrink-0">Sell 1</button>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+      body.innerHTML = html;
+    }
+
+    else if (type === 'market_black') {
+      icon.textContent = '🕶️';
+      title.textContent = 'Kallachanda (Mattancherry Black Market)';
+      sub.textContent = `Cash: ₹${s.cash.toLocaleString('en-IN')} • Police Heat: ${Math.round(s.heat)}% (High Risk / High Reward)`;
+
+      const blackItems = ['spice_crate', 'uruli_antique', 'fake_permit'];
+      body.innerHTML = `
+        <div class="bg-purple-950/40 border border-purple-500/40 rounded-2xl p-3 text-xs text-purple-200">
+          ⚠️ Buying contraband increases your <b>Police Heat</b>. Transport smuggled crates north to the <b>North Contraband Drop-off Pier</b> for huge profits—or bribe/outrun patrolling Kerala Police jeeps!
+        </div>
+        <div class="space-y-2.5">
+          ${blackItems.map(id => {
+            const it = ITEMS[id];
+            return `<div class="bg-white/5 border border-purple-500/30 rounded-2xl p-3 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-white">${it.icon} ${it.name}</div>
+                <div class="text-xs text-slate-300">${it.desc}</div>
+                <div class="text-[11px] ${it.heat > 0 ? 'text-rose-400' : 'text-emerald-400'} mt-0.5">Heat Impact: ${it.heat > 0 ? '+' + it.heat : it.heat}%</div>
+              </div>
+              <button onclick="UI.buyBlackMarket('${id}')" class="btn-danger px-4 py-2 rounded-xl text-xs font-extrabold shrink-0">Buy ₹${it.buyPrice}</button>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    else if (type === 'smuggler_drop') {
+      icon.textContent = '📦';
+      title.textContent = 'North Contraband Drop-off Pier';
+      sub.textContent = `Fence smuggled crates for massive black-market payouts`;
+
+      const fenceItems = ['spice_crate', 'uruli_antique'];
+      body.innerHTML = `
+        <div class="space-y-2.5">
+          ${fenceItems.map(id => {
+            const it = ITEMS[id];
+            const owned = s.inv[id] || 0;
+            return `<div class="bg-white/5 border border-pink-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-white">${it.icon} ${it.name} <span class="text-amber-400">(In Bag: ${owned})</span></div>
+                <div class="text-xs text-slate-300">Smuggler Payout: <b>₹${it.price}</b> each</div>
+              </div>
+              <button onclick="UI.fenceContraband('${id}')" ${owned <= 0 ? 'disabled' : ''} class="${owned > 0 ? 'btn-gold' : 'bg-white/10 opacity-40'} px-4 py-2 rounded-xl text-xs font-extrabold">Fence 1</button>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+
+    else if (type === 'police') {
+      icon.textContent = '🚓';
+      title.textContent = 'Kerala Police Station';
+      sub.textContent = `Current Wanted Heat: ${Math.round(s.heat)}%`;
+      const bribeCost = Math.max(150, Math.round(s.heat * 10));
+      body.innerHTML = `
+        <p class="text-xs text-slate-300">Keep the roads of Kerala safe, or settle pending fines quietly if you have Police Heat.</p>
+        <div class="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-white">Clear Wanted Record / Pay Fine</div>
+            <div class="text-xs text-slate-400">Resets Police Heat to 0% immediately.</div>
+          </div>
+          <button onclick="UI.clearHeat(${bribeCost})" class="btn-kerala px-4 py-2 rounded-xl text-xs font-bold">Pay ₹${bribeCost}</button>
+        </div>`;
+    }
+
+    else if (type === 'missions') {
+      icon.textContent = '📜';
+      title.textContent = 'Missions & Daily Kerala Gigs';
+      sub.textContent = `Completed Story Missions: ${s.completedMissions.length}/${MISSIONS_DB.length}`;
+
+      const gig = s.dailyGig;
+      let html = `
+        <div class="bg-amber-950/40 border border-amber-400/40 rounded-2xl p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">⚡ Repeatable Daily Gig</span>
+            <div class="font-extrabold text-white text-sm">${gig.title}</div>
+            <div class="text-xs text-slate-300">${gig.desc} (Have: ${s.inv[gig.item] || 0}/${gig.count})</div>
+          </div>
+          <button onclick="Game.completeDailyGig()" class="btn-gold px-4 py-2 rounded-xl text-xs font-extrabold shrink-0">Deliver (+₹${gig.reward})</button>
+        </div>
+        <div class="space-y-2">`;
+
+      for (const m of MISSIONS_DB) {
+        const done = s.completedMissions.includes(m.id);
+        html += `
+          <div class="bg-white/5 border ${done ? 'border-emerald-500/40 opacity-75' : 'border-white/10'} rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-emerald-300 font-bold">${m.category}</span>
+                <span class="font-bold text-white text-xs">${m.title}</span>
+              </div>
+              <div class="text-xs text-slate-300 mt-1">${m.desc}</div>
+              <div class="text-[11px] text-amber-300 mt-0.5">${done ? '✅ Completed' : m.progress(s)}</div>
+            </div>
+            <div class="text-right shrink-0 text-xs font-bold text-emerald-400">${m.rewardText}</div>
+          </div>`;
+      }
+      html += '</div>';
+      body.innerHTML = html;
+    }
+
+    else if (type === 'map') {
+      icon.textContent = '🗺️';
+      title.textContent = 'Kerala Open-World Map';
+      sub.textContent = 'Explore Backwaters, NH-66 Highway, Angadi Markets & Hidden Docks';
+
+      body.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          ${Game.pois.map(p => `
+            <div class="bg-white/5 border border-white/10 rounded-xl p-2.5 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-lg">${p.icon}</span>
+                <div>
+                  <div class="font-bold text-white">${p.name}</div>
+                  <div class="text-[11px] text-slate-400">Coords: (${Math.round(p.x)}, ${Math.round(p.y)})</div>
+                </div>
+              </div>
+              <span class="text-[11px] text-emerald-400 font-semibold">${Math.round(Math.hypot(p.x - s.x, p.y - s.y))}m</span>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    else if (type === 'pause') {
+      icon.textContent = '⚙️';
+      title.textContent = 'Game Menu & GitHub Export';
+      sub.textContent = 'Save your progress or download standalone index.html for GitHub Pages';
+
+      body.innerHTML = `
+        <div class="space-y-3">
+          <div class="bg-emerald-950/50 border border-emerald-400/40 rounded-2xl p-4">
+            <h4 class="font-extrabold text-emerald-300 text-sm">🚀 Host This Game on GitHub Pages</h4>
+            <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+              This entire game is self-contained in a single HTML file with zero external local dependencies. Click below to download <b>index.html</b>, upload it to a new GitHub repository, and enable <b>Settings → Pages</b> to play it live online!
+            </p>
+            <button onclick="Game.downloadForGitHub()" class="btn-kerala mt-3 px-5 py-2.5 rounded-xl text-xs font-extrabold">
+              ⬇️ Download index.html for GitHub
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="Game.saveGame(true); UI.closeModal();" class="btn-gold px-4 py-2.5 rounded-xl text-xs font-bold">💾 Save Progress</button>
+            <button onclick="Game.startNewGame(); UI.closeModal();" class="btn-danger px-4 py-2.5 rounded-xl text-xs font-bold">🔄 Restart Fresh World</button>
+            <button onclick="UI.closeModal()" class="glass px-4 py-2.5 rounded-xl text-xs font-bold">▶️ Resume Game</button>
+          </div>
+        </div>`;
+    }
+  },
+
+  buyItem(id, price, reopenType) {
+    if (Game.state.cash < price) {
+      this.toast('Not enough Rupees (₹)!', 'error');
+      return;
+    }
+    Game.state.cash -= price;
+    Game.addItem(id, 1);
+    AudioEngine.cash();
+    this.toast(`Bought ${ITEMS[id].name} for ₹${price}!`, 'success');
+    Game.updateHUD();
+    this.openModal(reopenType);
+  },
+
+  sellItem(id, price, reopenType) {
+    if ((Game.state.inv[id] || 0) <= 0) return;
+    Game.addItem(id, -1);
+    Game.state.cash += price;
+    AudioEngine.cash();
+    this.toast(`Sold ${ITEMS[id].name} for ₹${price}!`, 'success');
+    Game.updateHUD();
+    this.openModal(reopenType);
+  },
+
+  buyBlackMarket(id) {
+    const it = ITEMS[id];
+    if (Game.state.cash < it.buyPrice) {
+      this.toast('Not enough cash for this black market deal!', 'error');
+      return;
+    }
+    Game.state.cash -= it.buyPrice;
+    Game.addItem(id, 1);
+    Game.state.heat = Math.max(0, Math.min(100, Game.state.heat + it.heat));
+    if (it.type === 'contraband') {
+      Game.state.stats.contrabandBought = (Game.state.stats.contrabandBought || 0) + 1;
+      Game.checkMissions();
+    }
+    AudioEngine.cash();
+    this.toast(`Acquired ${it.name}! Watch out for Police patrols!`, 'success');
+    Game.updateHUD();
+    this.openModal('market_black');
+  },
+
+  fenceContraband(id) {
+    const it = ITEMS[id];
+    if ((Game.state.inv[id] || 0) <= 0) return;
+    Game.addItem(id, -1);
+    Game.state.cash += it.price;
+    Game.state.heat = Math.min(100, Game.state.heat + 15);
+    Game.state.stats.contrabandSold = (Game.state.stats.contrabandSold || 0) + 1;
+    Game.checkMissions();
+    AudioEngine.cash();
+    this.toast(`Fenced ${it.name} for ₹${it.price}! 💰`, 'success');
+    Game.updateHUD();
+    this.openModal('smuggler_drop');
+  },
+
+  clearHeat(cost) {
+    if (Game.state.cash < cost) {
+      this.toast('Not enough cash to pay the fine!', 'error');
+      return;
+    }
+    Game.state.cash -= cost;
+    Game.state.heat = 0;
+    AudioEngine.cash();
+    this.toast('Police Heat cleared!', 'success');
+    Game.updateHUD();
+    this.openModal('police');
+  },
+
+  craftItem(id, timberCost, cashCost) {
+    if ((Game.state.inv.timber || 0) < timberCost || Game.state.cash < cashCost) {
+      this.toast('Not enough Timber or Cash!', 'error');
+      return;
+    }
+    Game.addItem('timber', -timberCost);
+    Game.state.cash -= cashCost;
+    Game.addItem(id, 1);
+    AudioEngine.cash();
+    this.toast(`Crafted ${ITEMS[id].name}!`, 'success');
+    this.openModal('inventory');
+    Game.updateHUD();
+  },
+
+  craftCoconutBalm() {
+    if ((Game.state.inv.coconut || 0) < 2 || Game.state.cash < 40) {
+      this.toast('Need 2 Coconuts and ₹40!', 'error');
+      return;
+    }
+    Game.addItem('coconut', -2);
+    Game.state.cash -= 40;
+    Game.addItem('medkit', 1);
+    AudioEngine.cash();
+    this.toast('Crafted Ayurvedic Herbal Balm!', 'success');
+    this.openModal('inventory');
+    Game.updateHUD();
+  }
+};
+
+// Initialize engine on window load
+window.onload = () => {
+  Game.init();
+};
+</script>
+</body>
+</html>
